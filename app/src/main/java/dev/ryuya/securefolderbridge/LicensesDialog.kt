@@ -27,6 +27,8 @@ object LicensesDialog {
                     text = activity.assets.open(component.file).bufferedReader().use { it.readText() }
                     setPadding(padding, padding / 2, padding, padding / 2)
                     setTextIsSelectable(true)
+                    setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                    setLineSpacing(4 * resources.displayMetrics.density, 1f)
                 }
                 val scroll = ScrollView(activity).apply { addView(body) }
                 MaterialAlertDialogBuilder(activity).setTitle(component.name).setView(scroll)

@@ -20,8 +20,8 @@ android {
         applicationId = "dev.ryuya.securefolderbridge"
         minSdk = 37
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.2.5"
+        versionCode = 8
+        versionName = "0.2.6"
         ndk { abiFilters += "arm64-v8a" }
     }
     signingConfigs {

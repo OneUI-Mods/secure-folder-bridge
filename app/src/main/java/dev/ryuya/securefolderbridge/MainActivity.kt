@@ -193,7 +193,14 @@ class MainActivity : AppCompatActivity() {
                     { it.message ?: getString(R.string.error_summary) },
                 )
                 MaterialAlertDialogBuilder(this).setTitle(R.string.access_title)
-                    .setMessage(message).setPositiveButton(R.string.close, null).show()
+                    .setMessage(message)
+                    .setPositiveButton(R.string.close, null)
+                    .show()
+                    .findViewById<android.widget.TextView>(android.R.id.message)
+                    ?.apply {
+                        setTextIsSelectable(true)
+                        setLineSpacing(4 * resources.displayMetrics.density, 1f)
+                    }
             }
         }
     }
