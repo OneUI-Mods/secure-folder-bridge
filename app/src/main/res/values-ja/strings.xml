@@ -4,12 +4,12 @@
     <string name="disconnect">接続を解除</string>
     <string name="connection_title">フォルダの接続</string>
     <string name="connect_folder">フォルダを接続</string>
-    <string name="connected">接続中</string>
+    <string name="connected">接続済み</string>
     <string name="disconnected">未接続</string>
     <string name="connecting">接続しています…</string>
     <string name="connection_error">接続できませんでした</string>
     <string name="connected_summary">Secure Folder内の元ファイルに接続しています。編集内容は各プロファイルで共通です。</string>
-    <string name="disconnected_summary">本体とSecure Folderを解除してから、接続をオンにしてください。</string>
+    <string name="disconnected_summary">本体とSecure Folderのロックを解除してから、接続をオンにしてください。</string>
     <string name="connecting_summary">アクセスを確認し、フォルダを接続しています。</string>
     <string name="locked_summary">本体またはSecure Folderがロックされたため切断しました。両方を解除すると再接続できます。</string>
     <string name="error_summary">root権限とロック状態を確認してください。詳細は下に表示しています。</string>
@@ -23,7 +23,7 @@
     <string name="copy_main_path">通常側のフォルダパスをコピー</string>
     <string name="copy_work_path">仕事用のフォルダパスをコピー</string>
     <string name="connection_options">接続の設定</string>
-    <string name="read_only_description">接続先からの変更や削除を防ぎます。</string>
+    <string name="read_only_description">接続したフォルダからの変更や削除を防ぎます。</string>
     <string name="work_enabled">仕事用プロファイルにも表示</string>
     <string name="work_description">仕事用の内部ストレージにも同じフォルダを表示します。仕事用がロック・休止中の場合は、その側だけ切断します。</string>
     <string name="options_locked">設定を変更するには、接続をオフにしてください。</string>
@@ -33,8 +33,8 @@
     <string name="check_access">rootとロック状態を確認</string>
     <string name="access_title">アクセスの確認</string>
     <string name="checking">アクセスを確認しています…</string>
-    <string name="access_ready">root権限があり、本体とSecure Folderは解除されています。</string>
-    <string name="access_locked">本体とSecure Folderを解除してから接続してください。</string>
+    <string name="access_ready">root権限を利用でき、本体とSecure Folderのロックは解除されています。</string>
+    <string name="access_locked">本体とSecure Folderのロックを解除してから接続してください。</string>
     <string name="error_details">接続の詳細</string>
     <string name="confirm_title">Secure Folderを接続しますか？</string>
     <string name="confirm_main">通常側で共有ストレージへアクセスできるアプリから、内容が見えるようになります。</string>
