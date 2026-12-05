@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity() {
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.language -> startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.parse("package:$packageName")))
-                R.id.licenses -> LicensesDialog.show(this)
+                R.id.licenses -> startActivity(Intent(this, LicensesActivity::class.java))
                 R.id.about -> MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.about)
                     .setMessage(getString(R.string.about_body, BuildConfig.VERSION_NAME))
