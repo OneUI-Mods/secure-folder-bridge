@@ -20,9 +20,18 @@ android {
         applicationId = "dev.ryuya.securefolderbridge"
         minSdk = 37
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.2.7"
+        versionCode = 10
+        versionName = "0.2.8"
         ndk { abiFilters += "arm64-v8a" }
+    }
+    androidResources {
+        // 対応ロケール全9言語（en/de/es/fr/ja/ko/pt-rBR/zh-rCN/zh-rTW）を APK に収録する
+        localeFilters +=
+            listOf("en", "de", "es", "fr", "ja", "ko", "pt-rBR", "zh-rCN", "zh-rTW")
+    }
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
     signingConfigs {
         if (!signingProperties.isEmpty)
@@ -36,7 +45,13 @@ android {
     buildTypes {
         release {
             isDebuggable = false
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            vcsInfo { include = false }
             signingConfig = signingConfigs.findByName("distribution")
         }
     }
@@ -48,7 +63,24 @@ android {
         viewBinding = true
         buildConfig = true
     }
-    packaging { jniLibs { useLegacyPackaging = true } }
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+        resources {
+            // 実行時に不要なメタファイルのみ除外（assets/ および META-INF/services/ は保持）
+            excludes +=
+                listOf(
+                    "DebugProbesKt.bin",
+                    "kotlin/**",
+                    "META-INF/*.version",
+                    "META-INF/androidx/**",
+                    "META-INF/LICENSE*",
+                    "META-INF/NOTICE*",
+                    "META-INF/*.kotlin_module",
+                    "META-INF/AL2.0",
+                    "META-INF/LGPL2.1",
+                )
+        }
+    }
     lint { abortOnError = true }
 }
 
