@@ -1,0 +1,10 @@
+<resources>
+    <string name="material_you_description">依桌布顏色調整應用程式主題配色（關閉時使用預設藍色主題）</string>
+    <string name="material_you_unavailable">此裝置不支援，將使用預設藍色主題</string>
+    <string name="catalog_app">本應用程式</string>
+    <string name="catalog_libraries">開放原始碼程式庫</string>
+    <string name="catalog_summary">本應用程式與開放原始碼元件（共 %1$d 項）</string>
+    <string name="catalog_search">依名稱、授權條款或 ID 搜尋</string>
+    <string name="catalog_empty">沒有符合的項目</string>
+    <string name="catalog_copied">已複製</string>
+</resources>

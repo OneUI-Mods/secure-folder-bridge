@@ -1,0 +1,10 @@
+<resources>
+    <string name="material_you_description">App-Farben an das Hintergrundbild anpassen (sonst wird das blaue Standarddesign verwendet)</string>
+    <string name="material_you_unavailable">Dieses Gerät unterstützt Material You nicht. Das blaue Standarddesign wird verwendet.</string>
+    <string name="catalog_app">Diese App</string>
+    <string name="catalog_libraries">Open-Source-Bibliotheken</string>
+    <string name="catalog_summary">App und Open-Source-Komponenten (%1$d)</string>
+    <string name="catalog_search">Nach Name, Lizenz oder ID suchen</string>
+    <string name="catalog_empty">Keine Treffer</string>
+    <string name="catalog_copied">Kopiert</string>
+</resources>

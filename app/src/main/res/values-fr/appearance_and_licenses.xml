@@ -1,0 +1,10 @@
+<resources>
+    <string name="material_you_description">Adapter les couleurs au fond d’écran (sinon, le thème bleu par défaut est utilisé)</string>
+    <string name="material_you_unavailable">Cet appareil ne prend pas en charge Material You. Le thème bleu par défaut est utilisé.</string>
+    <string name="catalog_app">Cette application</string>
+    <string name="catalog_libraries">Bibliothèques open source</string>
+    <string name="catalog_summary">Application et composants open source (%1$d)</string>
+    <string name="catalog_search">Rechercher par nom, licence ou ID</string>
+    <string name="catalog_empty">Aucun résultat</string>
+    <string name="catalog_copied">Copié</string>
+</resources>

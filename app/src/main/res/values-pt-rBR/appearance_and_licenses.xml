@@ -1,0 +1,10 @@
+<resources>
+    <string name="material_you_description">Usar as cores do plano de fundo (quando desativado, usa o tema azul padrão)</string>
+    <string name="material_you_unavailable">Este dispositivo não é compatível com o Material You. O tema azul padrão será usado.</string>
+    <string name="catalog_app">Este app</string>
+    <string name="catalog_libraries">Bibliotecas de código aberto</string>
+    <string name="catalog_summary">App e componentes de código aberto (%1$d)</string>
+    <string name="catalog_search">Buscar por nome, licença ou ID</string>
+    <string name="catalog_empty">Nenhum resultado</string>
+    <string name="catalog_copied">Copiado</string>
+</resources>
