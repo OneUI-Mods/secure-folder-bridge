@@ -7,14 +7,17 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Bundle
-import android.os.UserManager
-import android.os.UserHandle
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Bundle
+import android.os.UserHandle
+import android.os.UserManager
 import android.provider.Settings
 import android.view.View
 import android.view.WindowInsets
+import android.widget.CompoundButton
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.edit
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -22,7 +25,7 @@ import dev.ryuya.securefolderbridge.databinding.ActivityMainBinding
 import dev.ryuya.securefolderbridge.databinding.ViewDestinationBinding
 import java.util.concurrent.Executors
 
-/** Presentation only. The service owns the connection independently of this screen. */
+/** 画面を閉じてもサービスが独立して接続を管理する。 */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val worker = Executors.newSingleThreadExecutor()
@@ -61,30 +64,34 @@ class MainActivity : AppCompatActivity() {
         configureDestination(binding.workDestination, 10, R.string.work_profile, R.drawable.ic_work, R.string.copy_work_path)
         binding.connectionSwitch.setOnCheckedChangeListener { _, enabled ->
             if (!refreshing) {
-                if (enabled) confirmConnection() else {
-                    startService(Intent(this, BridgeService::class.java).setAction("STOP"))
+                when {
+                    !enabled -> startService(Intent(this, BridgeService::class.java).setAction(BridgeService.STOP))
+                    settings.getBoolean("confirm_connect", false) -> confirmConnection()
+                    else -> startConnection()
                 }
             }
         }
-        binding.readOnlySwitch.setOnCheckedChangeListener { _, enabled ->
-            if (!refreshing) {
-                settings.edit().putBoolean("readonly", enabled).apply()
-                render()
+        fun bindOption(switch: CompoundButton, key: String) {
+            switch.setOnCheckedChangeListener { _, enabled ->
+                if (!refreshing) {
+                    settings.edit { putBoolean(key, enabled) }
+                    render()
+                }
             }
         }
-        binding.workProfileSwitch.setOnCheckedChangeListener { _, enabled ->
-            if (!refreshing) {
-                settings.edit().putBoolean("work_profile", enabled).apply()
-                render()
-            }
-        }
+        bindOption(binding.readOnlySwitch, "readonly")
+        bindOption(binding.workProfileSwitch, "work_profile")
+        bindOption(binding.quickConnectSwitch, "quick_connect")
+        bindOption(binding.keepOnScreenOffSwitch, "keep_on_screen_off")
+        bindOption(binding.confirmConnectSwitch, "confirm_connect")
+        bindOption(binding.autoOpenUnlockSwitch, "auto_open_unlock")
         binding.checkAccess.setOnClickListener { checkAccess() }
         binding.autoBootSwitch.setOnCheckedChangeListener { _, enabled ->
             if (!refreshing) {
-                settings.edit().putBoolean("auto_boot", enabled).apply()
-                if (enabled) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
-                else if (settings.getString("state", "") == "WAITING") {
-                    startService(Intent(this, BridgeService::class.java).setAction("STOP"))
+                settings.edit { putBoolean("auto_boot", enabled) }
+                if (enabled) requestNotificationPermission()
+                else if (BridgeService.waitingAfterBoot(this)) {
+                    startService(Intent(this, BridgeService::class.java).setAction(BridgeService.STOP))
                 }
             }
         }
@@ -102,12 +109,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        val savedState = settings.getString("state", "OFF") ?: "OFF"
-        val state = if (savedState in setOf("CONNECTED", "CONNECTING", "WAITING") && !BridgeService.running) "OFF" else savedState
+        val state = BridgeService.currentState(this)
+        val quick = settings.getBoolean("quick_connect", true)
+        val keep = settings.getBoolean("keep_on_screen_off", true)
         val connected = state == "CONNECTED"
         val connecting = state == "CONNECTING"
         val waiting = state == "WAITING"
-        val active = connected || connecting || waiting
+        val active = BridgeService.isActive(state)
         val readonly = settings.getBoolean("readonly", false)
         val work = settings.getBoolean("work_profile", true)
         val workExists = runCatching {
@@ -121,6 +129,18 @@ class MainActivity : AppCompatActivity() {
         binding.readOnlySwitch.isChecked = readonly
         binding.workProfileSwitch.isChecked = work && workExists
         binding.autoBootSwitch.isChecked = settings.getBoolean("auto_boot", true)
+        binding.quickConnectSwitch.isChecked = quick
+        binding.keepOnScreenOffSwitch.isChecked = keep
+        binding.confirmConnectSwitch.isChecked = settings.getBoolean("confirm_connect", false)
+        binding.autoOpenUnlockSwitch.isChecked = settings.getBoolean("auto_open_unlock", false)
+        binding.quickConnectSwitch.isEnabled = !active
+        binding.keepOnScreenOffSwitch.isEnabled = !active
+        binding.behaviorDescription.setText(when {
+            quick && keep -> R.string.behavior_quick_keep
+            quick -> R.string.behavior_quick
+            keep -> R.string.behavior_keep
+            else -> R.string.behavior_description
+        })
         binding.readOnlySwitch.isEnabled = !active
         binding.workProfileSwitch.isEnabled = !active && workExists
         binding.workProfileDescription.setText(if (workExists) R.string.work_description else R.string.work_missing_summary)
@@ -167,17 +187,30 @@ class MainActivity : AppCompatActivity() {
         refreshing = false
     }
 
+    private fun requestNotificationPermission() {
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
+        }
+    }
+
+    private fun startConnection() {
+        try {
+            startForegroundService(Intent(this, BridgeService::class.java).setAction(BridgeService.QUICK_CONNECT))
+        } catch (error: Exception) {
+            BridgeService.reportStartFailure(this, error)
+            return
+        }
+        requestNotificationPermission()
+    }
+
     private fun confirmConnection() {
-        render() // The switch reflects the real state until confirmation starts the service.
+        render() // 確認が済むまでは実際の接続状態を表示する。
         val access = getString(if (binding.workProfileSwitch.isChecked) R.string.confirm_both else R.string.confirm_main)
         val mode = getString(if (binding.readOnlySwitch.isChecked) R.string.confirm_read_only else R.string.confirm_read_write)
         MaterialAlertDialogBuilder(this).setTitle(R.string.confirm_title)
             .setMessage("$access\n\n$mode")
             .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.connect) { _, _ ->
-                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
-                startForegroundService(Intent(this, BridgeService::class.java))
-            }.show()
+            .setPositiveButton(R.string.connect) { _, _ -> startConnection() }.show()
     }
 
     private fun checkAccess() {
@@ -190,7 +223,13 @@ class MainActivity : AppCompatActivity() {
                 binding.checkAccess.isEnabled = true
                 binding.checkAccess.setText(R.string.check_access)
                 val message = result.fold(
-                    { getString(if (it == "AVAILABLE") R.string.access_ready else R.string.access_locked) },
+                    { response ->
+                        getString(when (response.lineSequence().last()) {
+                            "AVAILABLE" -> R.string.access_ready
+                            "AVAILABLE_QUICK" -> R.string.access_ready_quick
+                            else -> R.string.access_locked
+                        })
+                    },
                     { it.message ?: getString(R.string.error_summary) },
                 )
                 MaterialAlertDialogBuilder(this).setTitle(R.string.access_title)

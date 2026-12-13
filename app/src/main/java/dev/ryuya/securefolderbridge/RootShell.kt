@@ -21,13 +21,16 @@ object RootShell {
         val apk = context.applicationInfo.sourceDir
         val helper =
             File(context.applicationInfo.nativeLibraryDir, "libfolder_mount.so").absolutePath
-        val work =
-            context
-                .getSharedPreferences("settings", Context.MODE_PRIVATE)
-                .getBoolean("work_profile", true)
+        val settings = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        val profile = if (settings.getBoolean("work_profile", true)) "work" else "main"
+        val options = BridgePolicy.Options(
+            settings.getBoolean("quick_connect", true),
+            settings.getBoolean("keep_on_screen_off", true),
+        )
         val command =
             "CLASSPATH=${quote(apk)} exec /system/bin/app_process /system/bin " +
-                "dev.ryuya.securefolderbridge.RootMain ${quote(helper)} ${quote(operation)} ${if (work) "work" else "main"}"
+                "dev.ryuya.securefolderbridge.RootMain ${quote(helper)} ${quote(operation)} " +
+                "$profile ${quote(BridgePolicy.encode(options))}"
         return ProcessBuilder("su", "-M", "-c", command).redirectErrorStream(true).start()
     }
 

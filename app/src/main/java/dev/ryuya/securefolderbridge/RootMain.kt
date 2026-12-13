@@ -7,7 +7,7 @@ import java.io.RandomAccessFile
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** Runs only in the explicitly authorized root process, in init's mount namespace. */
+/** 明示的に許可された root プロセスで、init のマウント名前空間内でのみ実行する。 */
 object RootMain {
     private const val PRIVATE = "/data/local/tmp/dev.ryuya.securefolderbridge"
 
@@ -20,7 +20,7 @@ object RootMain {
             ?: error("Missing interface: $interfaceName")
     }
 
-    private class ProfileGate {
+    private class ProfileGate(private val options: BridgePolicy.Options) {
         private val trust = remoteInterface("trust", "android.app.trust.ITrustManager")
         private val users = remoteInterface("user", "android.os.IUserManager")
         private val power = remoteInterface("power", "android.os.IPowerManager")
@@ -40,16 +40,40 @@ object RootMain {
             return locked.invoke(trust, *arguments) as? Boolean ?: error("Unknown lock status")
         }
 
-        private fun profileAvailable(user: Int): Boolean {
-            val profileUnlocked = unlocked.invoke(users, user) as? Boolean ?: return false
-            return profileUnlocked && !isLocked(user)
+        private fun isUnlocked(user: Int) = unlocked.invoke(users, user) == true
+
+        private fun profileAvailable(user: Int) = isUnlocked(user) && !isLocked(user)
+
+        private val secureStorage = File("/data/media/150")
+        private val workStorage = File("/data/media/10")
+
+        private inline fun <T> evaluate(
+            decide: (Boolean, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean) -> T,
+        ): T {
+            val deviceInteractive = options.keepOnScreenOff || interactive.invoke(power) == true
+            val mainUnlocked = isUnlocked(0)
+            val available = mainUnlocked && profileAvailable(150)
+            // プロファイルが開いている間はストレージの列挙を省く。
+            val decrypted = mainUnlocked && !available && options.quickConnect &&
+                BridgePolicy.isStorageDecrypted(secureStorage)
+            val mainLocked = !options.keepOnScreenOff && isLocked(0)
+            return decide(
+                deviceInteractive, mainUnlocked, mainLocked, available, decrypted,
+                options.quickConnect, options.keepOnScreenOff,
+            )
         }
 
-        fun available(): Boolean = interactive.invoke(power) == true && profileAvailable(150) && !isLocked(0)
+        fun classifyAccess() = evaluate(BridgePolicy::classifyAccess)
 
-        fun workExists(): Boolean = File("/data/media/10").isDirectory
+        fun canConnect() = evaluate(BridgePolicy::canConnect)
 
-        fun workAvailable(): Boolean = workExists() && profileAvailable(10)
+        fun canStayConnected() = evaluate(BridgePolicy::canStayConnected)
+
+        fun workExists(): Boolean = workStorage.isDirectory
+
+        fun workAvailable(): Boolean = workExists() && (
+            profileAvailable(10) || (options.quickConnect && BridgePolicy.isStorageDecrypted(workStorage))
+        )
     }
 
     private fun native(helper: String, operation: String, user: Int = 0): String {
@@ -87,15 +111,15 @@ object RootMain {
         var exitCode = 0
         try {
             check(Process.myUid() == 0) { "Root is required" }
-            check(arguments.size in 2..3) { "Expected helper, operation, and optional work-profile mode" }
+            check(arguments.size in 2..4) { "Expected helper, operation, optional profile and options" }
             val workProfile = arguments.getOrNull(2) == "work"
             check(arguments.size == 2 || arguments[2] in setOf("work", "main")) { "Unknown profile mode" }
             helper = arguments[0]
             check(File(helper).isFile && File(helper).canExecute()) { "Missing mount helper" }
-            val gate = ProfileGate()
+            val gate = ProfileGate(BridgePolicy.decode(arguments.getOrNull(3)))
             when (val operation = arguments[1]) {
                 "check" -> {
-                    println(if (gate.available()) "AVAILABLE" else "LOCKED")
+                    println(gate.classifyAccess().name)
                     return
                 }
                 "status" -> {
@@ -104,29 +128,29 @@ object RootMain {
                 }
                 "readonly", "readwrite", "await-readonly", "await-readwrite" -> {
                     val waitForUnlock = operation.startsWith("await-")
-                    if (!waitForUnlock) check(gate.available()) { "Unlock the phone and Secure Folder first" }
-                    native(helper, "status") // Creates and validates the root-owned control directory.
+                    native(helper, "status") // root 所有の制御ディレクトリを作成して検証する。
                     RandomAccessFile("$PRIVATE/session.lock", "rw").use { lockFile ->
                         val lock = lockFile.channel.tryLock() ?: error("Another connection is active")
                         lock.use {
                             val stopped = CountDownLatch(1)
                             val input = Thread({
                                 try {
-                                    // Closing the controlling app also closes this pipe.
+                                    // 制御アプリの終了時にもこのパイプが閉じる。
                                     System.`in`.bufferedReader().readLine()
                                 } finally {
                                     stopped.countDown()
                                 }
                             }, "BridgeControl").apply { isDaemon = true }
                             input.start()
-                            if (waitForUnlock && !gate.available()) {
+                            if (!gate.canConnect()) {
+                                check(waitForUnlock) { "Unlock the phone and Secure Folder first" }
                                 println("WAITING")
                                 System.out.flush()
-                                // No wake lock, alarm, file scan, or mount while waiting.
-                                while (stopped.count > 0 && !gate.available()) stopped.await(5, TimeUnit.SECONDS)
+                                while (!stopped.await(1, TimeUnit.SECONDS)) {
+                                    if (gate.canConnect()) break
+                                }
                             }
                             if (stopped.count == 0L) return
-                            check(gate.available()) { "Secure Folder became locked" }
                             val readonly = operation.endsWith("readonly")
                             keepers[0] = startKeeper(helper, readonly, 0)
                             if (workProfile && gate.workAvailable()) {
@@ -138,7 +162,7 @@ object RootMain {
                             println("CONNECTED")
                             System.out.flush()
                             while (!stopped.await(750, TimeUnit.MILLISECONDS)) {
-                                if (!gate.available()) {
+                                if (!gate.canStayConnected()) {
                                     println("LOCKED")
                                     break
                                 }

@@ -96,6 +96,38 @@
                         android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/work_description"
                         android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnSurfaceVariant" />
                     <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/quick_connect_switch"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
+                        android:layout_marginTop="8dp" android:text="@string/quick_connect"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
+                    <com.google.android.material.textview.MaterialTextView android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/quick_connect_description"
+                        android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnSurfaceVariant" />
+                    <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/keep_on_screen_off_switch"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
+                        android:layout_marginTop="8dp" android:text="@string/keep_on_screen_off"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
+                    <com.google.android.material.textview.MaterialTextView android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/keep_on_screen_off_description"
+                        android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnSurfaceVariant" />
+                    <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/confirm_connect_switch"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
+                        android:layout_marginTop="8dp" android:text="@string/confirm_connect"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
+                    <com.google.android.material.textview.MaterialTextView android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/confirm_connect_description"
+                        android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnSurfaceVariant" />
+                    <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/auto_open_unlock_switch"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
+                        android:layout_marginTop="8dp" android:text="@string/auto_open_unlock"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
+                    <com.google.android.material.textview.MaterialTextView android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/auto_open_unlock_description"
+                        android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnSurfaceVariant" />
+                    <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
                     <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/auto_boot_switch"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
                         android:layout_marginTop="8dp" android:text="@string/auto_boot" android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
@@ -117,7 +149,7 @@
                 android:text="@string/behavior_title" android:textAppearance="?attr/textAppearanceTitleSmall" android:accessibilityHeading="true" />
             <com.google.android.material.textview.MaterialTextView android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginHorizontal="4dp"
-                android:text="@string/behavior_description" android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:id="@+id/behavior_description" android:text="@string/behavior_description" android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
             <com.google.android.material.textview.MaterialTextView android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginTop="12dp" android:layout_marginHorizontal="4dp"
