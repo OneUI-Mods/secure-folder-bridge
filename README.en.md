@@ -1,31 +1,35 @@
 # Secure Folder Bridge
 
-Installation requires Android 17 (API 37) or later.
+Installing v0.2.11 requires Android 17 (API 37) or later.
 
-[日本語](README.md) · English
+[日本語](README.md) · [English](README.en.md)
 
 A rooted Galaxy app that exposes Secure Folder's shared files as ordinary folders in main-profile and work-profile file managers. It connects **Internal storage / SecureFolder** to the original shared storage without copying files.
 
 ## Interface and settings
 
-Material 3 components and colors follow the device's light/dark theme. The top card shows connection state and read/write mode. Each profile's destination card can copy its path. While connected, the destination, access mode and lock settings are fixed. Errors appear in a separate card. Licenses are in the top-right menu.
+The app uses Material 3 components and follows the device's light or dark theme. On devices that support Material 3 Dynamic Color, the **Material You** switch in the app is on by default and matches the theme colors to your wallpaper. The app uses its standard blue theme when the switch is off or Dynamic Color is unavailable.
 
-The app supports nine languages: Japanese, English, Simplified/Traditional Chinese, Korean, German, French, Spanish, and Brazilian Portuguese. Choose **Language** from the top-right menu to change only this app's language. The default follows the device.
+The top card shows the connection status and read/write mode. You can copy each profile's path from its destination card. While connected, the destination, access mode and lock settings are fixed. Error details appear in a separate card.
+
+The nine supported languages are Japanese, English, Simplified Chinese, Traditional Chinese, Korean, German, French, Spanish, and Brazilian Portuguese. Choose **Language** from the top-right menu to change only this app's language. The default follows the device.
+
+Choose **Open-source licenses** from the top-right menu to browse and search a single full-screen list of licenses for the app and its open-source libraries. Select an entry to read the full license text on the details screen and copy it to the clipboard.
 
 ## Usage
 
-1. Install the app and grant root in KernelSU.
+1. Install the app from [OneUI Mods Manager](https://github.com/OneUI-Mods/OneUIModsManager) or [GitHub Releases](https://github.com/OneUI-Mods/secure-folder-bridge/releases/latest) and grant it root access in KernelSU.
 2. Enable **Connect folder**. If Secure Folder needs to be unlocked, the bridge waits without opening the unlock screen by default. Tap the waiting notification or open Secure Folder directly. The bridge connects as soon as you unlock it.
 3. Open **Internal storage / SecureFolder** in Samsung My Files or another file manager.
 
-Add **Folder Bridge** from the Quick Settings editor. Tap to connect, then tap again to disconnect or cancel a pending connection. By default, the panel stays open even while the bridge waits for you to unlock Secure Folder.
+Add the **Folder Bridge** tile from the Quick Settings editor. Tap to connect. Tap again while connected, connecting, or waiting for an unlock to disconnect or cancel the request. By default, the panel stays open even while the bridge waits for you to unlock Secure Folder.
 
-## Lock behavior and automatic startup
+## Lock behavior and automatic connection
 
 **By default, apps with shared-storage access can still open the original files after the screen turns off or the phone or Secure Folder locks again.** Disconnect to stop sharing.
 
-- **Quick connect (on by default)** lets you reconnect immediately after the first Secure Folder unlock following a restart, as long as storage stays decrypted. Turn it off to disconnect when Secure Folder locks and require an unlock to reconnect.
-- **Stay connected with screen off (on by default)** keeps sharing when the screen turns off or the phone locks. Turn off both this option and Quick connect to restore the previous strict behavior.
+- **Quick connect (on by default)** lets you connect immediately after you unlock Secure Folder once following a restart. As long as its storage stays decrypted, you can connect even if Secure Folder locks again. Turn this option off to disconnect when Secure Folder locks and require an unlock to reconnect.
+- **Stay connected with screen off (on by default)** keeps sharing when the screen turns off or the phone locks. Turn it off to disconnect in either case. Turn off both this option and Quick connect to restore the previous strict behavior.
 - **Confirm before connecting (off by default)** adds a confirmation dialog in the app. The tile always connects with one tap.
 - **Open unlock screen automatically (off by default)** opens the Secure Folder unlock screen only when needed and only for connections you start from the app or the Quick Settings tile.
 - **Connect after startup (on by default)** tries to connect once after the first phone unlock. If necessary, it waits with a notification without opening the unlock screen. Turn the connection off to cancel waiting. A saved off setting is preserved.
@@ -40,23 +44,23 @@ The default is **read/write**. Creating, editing, moving, and deleting files aff
 
 ## Supported scope
 
+- The APK supports only `arm64-v8a`. Both `minSdk` and `targetSdk` are 37.
+- The release build reduces APK size with R8 code shrinking, resource shrinking, and locale filtering that keeps only the nine languages listed above.
 - KernelSU with root and access to the global mount namespace is required.
 - The current target is a Galaxy whose Secure Folder runs as user 150.
 - Physical command-level tests used Galaxy S26 Ultra / Android 17.
 - Only shared storage such as photos and Downloads is connected. Private app-internal data is excluded.
-- The file manager needs access to its own profile's shared storage. Paths are `/storage/emulated/0/SecureFolder` and `/storage/emulated/10/SecureFolder`.
+- The file manager needs access to its own profile's shared storage. The main profile uses `/storage/emulated/0/SecureFolder` and the work profile uses `/storage/emulated/10/SecureFolder`.
 - Read-only mode uses Linux detached-mount APIs. Missing APIs cause a failure, never a silent fallback to read/write.
 
-While connected, apps with shared-storage access in the enabled profiles can see these files. Disconnecting closes new pathname access; it does not erase already-open files, thumbnails, or copies saved by other apps. The bridge does not change credentials, screen locks, encryption, original-file ownership, or SELinux policy.
+While connected, apps with shared-storage access in the enabled profiles can see these files. Disconnecting blocks new access through these paths. It does not erase already-open files, thumbnails, or copies saved by other apps. The bridge does not change credentials, screen locks, encryption, original-file ownership, or SELinux policy.
 
 ## Verification
 
 Synthetic temporary folders were used to verify reading/writing, creation, rename, deletion, shared edits between profiles, rejection of writes in read-only mode, and disconnection after controller exit. File-manager GUI behavior and physical screen-off/lock operations are separate verification items.
 
-See the [developer documentation](docs/development.md) for source, build instructions, and verification scope.
+See the [developer documentation](docs/development.md) and [build environment](docs/build-environment.md) for source, build instructions, and verification scope.
 
 ## License
 
-The app uses the MIT License. Material Components, AndroidX, and Kotlin Apache 2.0 texts are bundled in the app. Signing keys and passwords are excluded from source and distributions.
-
-[Build environment / ビルド環境](docs/build-environment.md)
+The app is distributed under the [MIT License](LICENSE). It bundles the Apache 2.0 license text for Material Components, AndroidX, and Kotlin. See [NOTICE](NOTICE) for details about these dependencies. Signing keys and passwords are excluded from the repository and distributions.
