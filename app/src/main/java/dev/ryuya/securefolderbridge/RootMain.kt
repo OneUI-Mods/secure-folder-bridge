@@ -104,17 +104,48 @@ object RootMain {
         }
     }
 
+    /** 切り離しが完了するまで、次の接続にロックを渡さない。 */
+    internal fun <T> withExclusiveLock(lockFile: File, release: () -> Unit, block: () -> T): T {
+        RandomAccessFile(lockFile, "rw").use { file ->
+            val lock = file.channel.tryLock() ?: error("Another connection is active")
+            lock.use {
+                try {
+                    return block()
+                } finally {
+                    release()
+                }
+            }
+        }
+    }
+
+    internal fun <T> detachAllKeepers(
+        keepers: MutableMap<Int, T>,
+        stop: (T) -> Unit,
+        onError: (Throwable) -> Unit,
+    ): Boolean {
+        if (keepers.isEmpty()) return false
+        var failed = false
+        for (child in keepers.values) {
+            try {
+                stop(child)
+            } catch (error: Throwable) {
+                failed = true
+                onError(error)
+            }
+        }
+        keepers.clear()
+        return failed
+    }
+
     @JvmStatic
     fun main(arguments: Array<String>) {
-        val keepers = linkedMapOf<Int, java.lang.Process>()
-        var helper: String? = null
         var exitCode = 0
         try {
             check(Process.myUid() == 0) { "Root is required" }
             check(arguments.size in 2..4) { "Expected helper, operation, optional profile and options" }
             val workProfile = arguments.getOrNull(2) == "work"
             check(arguments.size == 2 || arguments[2] in setOf("work", "main")) { "Unknown profile mode" }
-            helper = arguments[0]
+            val helper = arguments[0]
             check(File(helper).isFile && File(helper).canExecute()) { "Missing mount helper" }
             val gate = ProfileGate(BridgePolicy.decode(arguments.getOrNull(3)))
             when (val operation = arguments[1]) {
@@ -129,56 +160,62 @@ object RootMain {
                 "readonly", "readwrite", "await-readonly", "await-readwrite" -> {
                     val waitForUnlock = operation.startsWith("await-")
                     native(helper, "status") // root 所有の制御ディレクトリを作成して検証する。
-                    RandomAccessFile("$PRIVATE/session.lock", "rw").use { lockFile ->
-                        val lock = lockFile.channel.tryLock() ?: error("Another connection is active")
-                        lock.use {
-                            val stopped = CountDownLatch(1)
-                            val input = Thread({
-                                try {
-                                    // 制御アプリの終了時にもこのパイプが閉じる。
-                                    System.`in`.bufferedReader().readLine()
-                                } finally {
-                                    stopped.countDown()
-                                }
-                            }, "BridgeControl").apply { isDaemon = true }
-                            input.start()
-                            if (!gate.canConnect()) {
-                                check(waitForUnlock) { "Unlock the phone and Secure Folder first" }
-                                println("WAITING")
-                                System.out.flush()
-                                while (!stopped.await(1, TimeUnit.SECONDS)) {
-                                    if (gate.canConnect()) break
-                                }
+                    val keepers = linkedMapOf<Int, java.lang.Process>()
+                    withExclusiveLock(File("$PRIVATE/session.lock"), release = {
+                        val hadKeepers = keepers.isNotEmpty()
+                        val detachFailed = detachAllKeepers(keepers, ::stopKeeper) { error ->
+                            System.err.println("ERROR: Could not detach folder: ${error.message}")
+                        }
+                        if (detachFailed) exitCode = 1
+                        if (hadKeepers) println("OFF")
+                        System.out.flush()
+                    }) {
+                        val stopped = CountDownLatch(1)
+                        val input = Thread({
+                            try {
+                                // 制御アプリの終了時にもこのパイプが閉じる。
+                                System.`in`.bufferedReader().readLine()
+                            } finally {
+                                stopped.countDown()
                             }
-                            if (stopped.count == 0L) return
-                            val readonly = operation.endsWith("readonly")
-                            keepers[0] = startKeeper(helper, readonly, 0)
-                            if (workProfile && gate.workAvailable()) {
-                                keepers[10] = startKeeper(helper, readonly, 10)
-                                println("WORK_CONNECTED")
-                            } else if (workProfile) {
-                                println(if (gate.workExists()) "WORK_LOCKED" else "WORK_MISSING")
-                            }
-                            println("CONNECTED")
+                        }, "BridgeControl").apply { isDaemon = true }
+                        input.start()
+                        if (!gate.canConnect()) {
+                            check(waitForUnlock) { "Unlock the phone and Secure Folder first" }
+                            println("WAITING")
                             System.out.flush()
-                            while (!stopped.await(750, TimeUnit.MILLISECONDS)) {
-                                if (!gate.canStayConnected()) {
-                                    println("LOCKED")
-                                    break
-                                }
-                                check(keepers.values.all { it.isAlive }) { "A mount helper stopped unexpectedly" }
-                                if (workProfile) {
-                                    val workAvailable = gate.workAvailable()
-                                    if (workAvailable && !keepers.containsKey(10)) {
-                                        keepers[10] = startKeeper(helper, readonly, 10)
-                                        println("WORK_CONNECTED")
-                                        System.out.flush()
-                                    } else if (!workAvailable && keepers.containsKey(10)) {
-                                        val workKeeper = keepers.remove(10)
-                                        if (workKeeper != null) stopKeeper(workKeeper)
-                                        println(if (gate.workExists()) "WORK_LOCKED" else "WORK_MISSING")
-                                        System.out.flush()
-                                    }
+                            while (!stopped.await(1, TimeUnit.SECONDS)) {
+                                if (gate.canConnect()) break
+                            }
+                        }
+                        if (stopped.count == 0L) return@withExclusiveLock
+                        val readonly = operation.endsWith("readonly")
+                        keepers[0] = startKeeper(helper, readonly, 0)
+                        if (workProfile && gate.workAvailable()) {
+                            keepers[10] = startKeeper(helper, readonly, 10)
+                            println("WORK_CONNECTED")
+                        } else if (workProfile) {
+                            println(if (gate.workExists()) "WORK_LOCKED" else "WORK_MISSING")
+                        }
+                        println("CONNECTED")
+                        System.out.flush()
+                        while (!stopped.await(750, TimeUnit.MILLISECONDS)) {
+                            if (!gate.canStayConnected()) {
+                                println("LOCKED")
+                                break
+                            }
+                            check(keepers.values.all { it.isAlive }) { "A mount helper stopped unexpectedly" }
+                            if (workProfile) {
+                                val workAvailable = gate.workAvailable()
+                                if (workAvailable && !keepers.containsKey(10)) {
+                                    keepers[10] = startKeeper(helper, readonly, 10)
+                                    println("WORK_CONNECTED")
+                                    System.out.flush()
+                                } else if (!workAvailable && keepers.containsKey(10)) {
+                                    val workKeeper = keepers.remove(10)
+                                    if (workKeeper != null) stopKeeper(workKeeper)
+                                    println(if (gate.workExists()) "WORK_LOCKED" else "WORK_MISSING")
+                                    System.out.flush()
                                 }
                             }
                         }
@@ -190,16 +227,8 @@ object RootMain {
             System.err.println("ERROR: " + (error.cause?.message ?: error.message ?: error.javaClass.simpleName))
             exitCode = 1
         } finally {
-            for (child in keepers.values) {
-                try {
-                    stopKeeper(child)
-                } catch (error: Throwable) {
-                    System.err.println("ERROR: Could not detach folder: ${error.message}")
-                    exitCode = 1
-                }
-            }
-            if (keepers.isNotEmpty()) println("OFF")
             System.out.flush()
+            System.err.flush()
         }
         kotlin.system.exitProcess(exitCode)
     }

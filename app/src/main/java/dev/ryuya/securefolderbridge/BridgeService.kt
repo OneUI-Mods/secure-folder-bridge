@@ -10,27 +10,34 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.service.quicksettings.TileService
 import androidx.core.content.edit
 import dev.ryuya.securefolderbridge.BridgePolicy.UnlockAction
+import dev.ryuya.securefolderbridge.BridgeSessionTracker.FinishDecision
+import dev.ryuya.securefolderbridge.BridgeSessionTracker.Session
+import dev.ryuya.securefolderbridge.BridgeSessionTracker.StartDecision
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 
 class BridgeService : Service() {
     private val worker = Executors.newSingleThreadExecutor()
-    @Volatile private var process: java.lang.Process? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val sessions = BridgeSessionTracker()
     private val settings get() = getSharedPreferences("settings", MODE_PRIVATE)
-    private var starting = false
-    private lateinit var openApp: PendingIntent
-    private var notification: Notification.Builder? = null
-    @Volatile private var stopRequested = false
+    private var destroyed = false
+    private var notificationState = "CONNECTING"
+    private var notificationUnlock: PendingIntent? = null
+
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (settings.getBoolean("keep_on_screen_off", true)) return
             // 起動時の待機中はまだ共有していないため、消灯しても解除を待ち続ける。
             if (automatic && currentState(this@BridgeService) == "WAITING") return
-            disconnect()
+            tileUnlock.set(null)
+            sessions.requestDisconnect()?.let { signalStop(it) }
         }
     }
 
@@ -41,76 +48,136 @@ class BridgeService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == STOP) {
-            disconnect()
+        if (intent == null) {
+            if (!sessions.hasActiveSession()) stopSelfResult(startId)
             return START_NOT_STICKY
         }
-        if (starting) return START_NOT_STICKY
-        starting = true
-        val notifications = getSystemService(NotificationManager::class.java)
-        notifications.createNotificationChannel(NotificationChannel("bridge", getString(R.string.connection_title), NotificationManager.IMPORTANCE_LOW))
-        val stop = PendingIntent.getService(this, 1, Intent(this, javaClass).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
-        openApp = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        val builder = Notification.Builder(this, "bridge")
-            .setSmallIcon(R.drawable.ic_bridge).setContentTitle(getString(R.string.app_name))
-            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-            .setContentText(getString(R.string.connecting)).setContentIntent(openApp)
-            .addAction(Notification.Action.Builder(null, getString(R.string.disconnect), stop).build())
-        notification = builder
-        startForeground(1, builder.build())
-        automatic = intent?.action == AUTO_START
-        val fromTile = intent?.getBooleanExtra(FROM_TILE, false) == true
-        settings.edit { putString("work_state", "WAITING") }
-        update("CONNECTING")
-        val readonly = settings.getBoolean("readonly", false)
-        worker.execute {
-            try {
-                if (stopRequested) return@execute
-                val mode = if (readonly) "await-readonly" else "await-readwrite"
-                val child = RootShell.start(this, mode)
-                process = child
-                if (stopRequested) disconnect()
-                var prompted = false
-                child.inputStream.bufferedReader().useLines { lines ->
-                    lines.forEach { line ->
-                        if (stopRequested) return@forEach
-                        when {
-                            line == "CONNECTED" -> update("CONNECTED")
-                            line == "LOCKED" -> update("LOCKED")
-                            line == "WAITING" && !prompted -> {
-                                prompted = true
-                                waitForUnlock(fromTile)
-                            }
-                            line in setOf("WORK_CONNECTED", "WORK_LOCKED", "WORK_MISSING") -> {
-                                settings.edit { putString("work_state", line) }
-                                sendBroadcast(Intent(ACTION_STATE).setPackage(packageName))
-                            }
-                            line.startsWith("ERROR:") -> update(line)
-                        }
-                    }
-                }
-                val result = child.waitFor()
-                val state = settings.getString("state", "")
-                if (!stopRequested && result != 0 && isActive(state)) {
-                    update("ERROR: Root connection ended (exit $result). Check KernelSU permission.")
-                }
-            } catch (error: Throwable) {
-                update("ERROR: ${error.message ?: error.javaClass.simpleName}")
-            } finally {
-                // 読み取り中に例外が起きた場合も制御パイプを閉じてマウントを解放する。
-                runCatching { process?.outputStream?.close() }
-                process = null
-                val current = settings.getString("state", "")
-                if (isActive(current)) update("OFF")
-                refreshTile(this)
+
+        val isStop = intent.action == STOP
+        if (!isStop) ensureNotificationChannel()
+        when (val decision = sessions.onStartCommand(startId, isStop, automatic = intent.action == AUTO_START)) {
+            is StartDecision.StopIdle -> {
+                tileUnlock.set(null)
                 stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
+                stopSelfResult(decision.startId)
+            }
+            is StartDecision.StopActive -> {
+                tileUnlock.set(null)
+                signalStop(decision.session)
+            }
+            StartDecision.AlreadyRunning -> {
+                // 開始要求が重複しても、現在の通知でフォアグラウンド化を行う。
+                startForeground(NOTIFICATION_ID, buildNotification(notificationState, notificationUnlock))
+            }
+            is StartDecision.StartNew -> {
+                val session = decision.session
+                automatic = session.automatic
+                notificationState = "CONNECTING"
+                notificationUnlock = null
+                tileUnlock.set(null)
+                startForeground(NOTIFICATION_ID, buildNotification("CONNECTING", null))
+                settings.edit {
+                    putString("work_state", "WAITING")
+                    putString("state", "CONNECTING")
+                }
+                refreshTileAndBroadcastState()
+                val fromTile = intent.getBooleanExtra(FROM_TILE, false)
+                val readonly = settings.getBoolean("readonly", false)
+                worker.execute { runSession(session, fromTile, readonly) }
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun waitForUnlock(fromTile: Boolean) {
+    private fun ensureNotificationChannel() {
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, getString(R.string.connection_title), NotificationManager.IMPORTANCE_LOW),
+        )
+    }
+
+    private fun buildNotification(state: String, unlock: PendingIntent? = null): Notification {
+        val stop = PendingIntent.getService(
+            this, 1, Intent(this, javaClass).setAction(STOP), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val openApp = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val message = when (state) {
+            "WAITING" -> getString(R.string.unlock_notification)
+            "CONNECTING" -> getString(R.string.connecting)
+            else -> "/storage/emulated/0/SecureFolder"
+        }
+        return Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_bridge)
+            .setContentTitle(getString(R.string.app_name))
+            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            .setContentText(message)
+            .setContentIntent(unlock ?: openApp)
+            .addAction(Notification.Action.Builder(null, getString(R.string.disconnect), stop).build())
+            .build()
+    }
+
+    private fun runSession(session: Session, fromTile: Boolean, readonly: Boolean) {
+        var terminalState: String? = null
+        try {
+            if (session.stopRequested) return
+            val mode = if (readonly) "await-readonly" else "await-readwrite"
+            val child = RootShell.start(this, mode)
+            session.process = child
+            if (session.stopRequested) signalStop(session)
+            try {
+                terminalState = readSessionOutput(session, child, fromTile)
+            } finally {
+                // 読み取りに失敗しても制御パイプを閉じ、次の接続を始める前に子プロセスの終了を待つ。
+                runCatching { child.outputStream.close() }
+                val result = child.waitFor()
+                if (result != 0 && terminalState == null) {
+                    terminalState = "ERROR: Root connection ended (exit $result). Check KernelSU permission."
+                }
+            }
+        } catch (error: Throwable) {
+            terminalState = "ERROR: ${error.message ?: error.javaClass.simpleName}"
+        } finally {
+            session.process = null
+            mainHandler.post {
+                val finalState = if (session.stopRequested) null else terminalState
+                finishSessionOnMain(session, finalState)
+            }
+        }
+    }
+
+    private fun readSessionOutput(session: Session, child: java.lang.Process, fromTile: Boolean): String? {
+        var terminalState: String? = null
+        var prompted = false
+        child.inputStream.bufferedReader().useLines { lines ->
+            for (line in lines) {
+                if (session.stopRequested) continue
+                when (line) {
+                    "CONNECTED" -> postIfActive(session) { updateOnMain("CONNECTED") }
+                    "WAITING" -> if (!prompted) {
+                        prompted = true
+                        waitForUnlock(session, fromTile)
+                    }
+                    "WORK_CONNECTED", "WORK_LOCKED", "WORK_MISSING" -> postIfActive(session) {
+                        settings.edit { putString("work_state", line) }
+                        sendBroadcast(Intent(ACTION_STATE).setPackage(packageName))
+                    }
+                    "LOCKED" -> terminalState = line
+                    else -> if (line.startsWith("ERROR:")) terminalState = line
+                }
+            }
+        }
+        return terminalState
+    }
+
+    private fun postIfActive(session: Session, update: () -> Unit) {
+        mainHandler.post {
+            if (destroyed || !sessions.isActiveSession(session) || session.stopRequested) return@post
+            update()
+        }
+    }
+
+    private fun waitForUnlock(session: Session, fromTile: Boolean) {
         val launch = runCatching {
             packageManager.getLaunchIntentForPackage("com.samsung.knox.securefolder")
                 ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -118,41 +185,52 @@ class BridgeService : Service() {
         val unlock = launch?.let {
             runCatching { PendingIntent.getActivity(this, 2, it, PendingIntent.FLAG_IMMUTABLE) }.getOrNull()
         }
-        if (stopRequested) return
-        val autoOpenUnlock = settings.getBoolean("auto_open_unlock", false)
-        val action = BridgePolicy.unlockAction(autoOpenUnlock, automatic, fromTile)
-        // 待機状態をタイルに通知する前に、必要な場合だけ起動先を渡す。
-        if (action == UnlockAction.OPEN_FROM_TILE) tileUnlock.set(unlock)
-        update("WAITING", unlock)
-        if (action == UnlockAction.OPEN_FROM_APP && launch != null && !stopRequested) {
-            runCatching { startActivity(launch) }
+        postIfActive(session) {
+            val autoOpenUnlock = settings.getBoolean("auto_open_unlock", false)
+            val action = BridgePolicy.unlockAction(autoOpenUnlock, session.automatic, fromTile)
+            // 待機状態をタイルに通知する前に、必要な場合だけ起動先を渡す。
+            if (action == UnlockAction.OPEN_FROM_TILE) tileUnlock.set(unlock)
+            updateOnMain("WAITING", unlock)
+            if (action == UnlockAction.OPEN_FROM_APP && launch != null) {
+                runCatching { startActivity(launch) }
+            }
         }
     }
 
-    private fun update(state: String, unlock: PendingIntent? = null) {
+    private fun updateOnMain(state: String, unlock: PendingIntent? = null) {
+        notificationState = state
+        notificationUnlock = unlock
         if (state != "WAITING") tileUnlock.set(null)
         settings.edit { putString("state", state) }
-        refreshTile(this)
-        notification?.let { builder ->
-            val message = when (state) {
-                "WAITING" -> getString(R.string.unlock_notification)
-                "CONNECTING" -> getString(R.string.connecting)
-                else -> "/storage/emulated/0/SecureFolder"
-            }
-            builder.setContentIntent(unlock ?: openApp).setContentText(message)
-            runCatching { getSystemService(NotificationManager::class.java).notify(1, builder.build()) }
+        runCatching {
+            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(state, unlock))
         }
+        refreshTileAndBroadcastState()
+    }
+
+    private fun finishSessionOnMain(session: Session, terminalState: String?) {
+        if (destroyed) return
+        val decision = sessions.onSessionFinished(session) as? FinishDecision.StopService ?: return
+        automatic = false
+        tileUnlock.set(null)
+        notificationUnlock = null
+        if (terminalState != null || isActive(settings.getString("state", ""))) {
+            settings.edit { putString("state", terminalState ?: "OFF") }
+        }
+        // 終了通知を受けた画面やタイルがすぐに再接続できるように、先に停止処理を済ませる。
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelfResult(decision.startId)
+        refreshTileAndBroadcastState()
+    }
+
+    private fun refreshTileAndBroadcastState() {
+        refreshTile(this)
         sendBroadcast(Intent(ACTION_STATE).setPackage(packageName))
     }
 
-    private fun disconnect() {
-        stopRequested = true
-        tileUnlock.set(null)
-        val current = process
-        if (current == null) {
-            if (!starting) stopSelf()
-            return
-        }
+    private fun signalStop(session: Session) {
+        session.stopRequested = true
+        val current = session.process ?: return
         try {
             current.outputStream.write("STOP\n".toByteArray())
             current.outputStream.flush()
@@ -163,10 +241,12 @@ class BridgeService : Service() {
     }
 
     override fun onDestroy() {
+        destroyed = true
         running = false
         automatic = false
+        tileUnlock.set(null)
         unregisterReceiver(screenOff)
-        disconnect()
+        sessions.requestDisconnect()?.let { signalStop(it) }
         worker.shutdown()
         super.onDestroy()
     }
@@ -174,6 +254,9 @@ class BridgeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val CHANNEL_ID = "bridge"
+        private const val NOTIFICATION_ID = 1
+
         @Volatile private var running = false
         @Volatile private var automatic = false
         fun waitingAfterBoot(context: Context) = automatic && currentState(context) == "WAITING"

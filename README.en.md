@@ -1,6 +1,6 @@
 # Secure Folder Bridge
 
-Installing v0.2.11 requires Android 17 (API 37) or later.
+Installing v0.2.12 requires Android 17 (API 37) or later.
 
 [日本語](README.md) · [English](README.en.md)
 
