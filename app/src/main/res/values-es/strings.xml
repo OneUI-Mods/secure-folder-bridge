@@ -8,6 +8,11 @@
     <string name="disconnected">Desconectado</string>
     <string name="connecting">Conectando…</string>
     <string name="connection_error">No se pudo conectar</string>
+    <string name="disconnect_error">No se pudo desconectar</string>
+    <string name="disconnect_error_summary">Es posible que los archivos sigan compartidos. Revisa las carpetas de destino.</string>
+    <string name="notification_permission_summary">Si no permites las notificaciones, no verás el aviso de desbloqueo al conectar tras el inicio o desde los ajustes rápidos.</string>
+    <string name="allow_notifications">Permitir notificaciones</string>
+    <string name="tile_waiting_no_notifications">En espera · Sin avisos</string>
     <string name="connected_summary">Estas carpetas abren los archivos originales de Carpeta Segura. Los cambios se comparten entre perfiles.</string>
     <string name="disconnected_summary">Activa la conexión. Si hace falta desbloquear, la app esperará a que lo hagas.</string>
     <string name="connecting_summary">Comprobando el acceso y conectando las carpetas.</string>

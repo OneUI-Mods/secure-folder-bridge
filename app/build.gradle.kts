@@ -20,8 +20,8 @@ android {
         applicationId = "dev.ryuya.securefolderbridge"
         minSdk = 37
         targetSdk = 37
-        versionCode = 15
-        versionName = "0.2.13"
+        versionCode = 16
+        versionName = "0.2.14"
         ndk { abiFilters += "arm64-v8a" }
     }
     androidResources {
@@ -34,6 +34,7 @@ android {
         includeInBundle = false
     }
     signingConfigs {
+        configureEach { enableV1Signing = false }
         if (!signingProperties.isEmpty)
             create("distribution") {
                 storeFile = file(signingProperties.getProperty("storeFile"))

@@ -37,7 +37,7 @@ class BridgeService : Service() {
             // 起動時の待機中はまだ共有していないため、消灯しても解除を待ち続ける。
             if (automatic && currentState(this@BridgeService) == "WAITING") return
             tileUnlock.set(null)
-            sessions.requestDisconnect()?.let { signalStop(it) }
+            sessions.requestDisconnect()
         }
     }
 
@@ -63,7 +63,6 @@ class BridgeService : Service() {
             }
             is StartDecision.StopActive -> {
                 tileUnlock.set(null)
-                signalStop(decision.session)
             }
             StartDecision.AlreadyRunning -> {
                 // 開始要求が重複しても、現在の通知でフォアグラウンド化を行う。
@@ -118,56 +117,22 @@ class BridgeService : Service() {
     }
 
     private fun runSession(session: Session, fromTile: Boolean, readonly: Boolean) {
-        var terminalState: String? = null
-        try {
-            if (session.stopRequested) return
-            val mode = if (readonly) "await-readonly" else "await-readwrite"
-            val child = RootShell.start(this, mode)
-            session.process = child
-            if (session.stopRequested) signalStop(session)
-            try {
-                terminalState = readSessionOutput(session, child, fromTile)
-            } finally {
-                // 読み取りに失敗しても制御パイプを閉じ、次の接続を始める前に子プロセスの終了を待つ。
-                runCatching { child.outputStream.close() }
-                val result = child.waitFor()
-                if (result != 0 && terminalState == null) {
-                    terminalState = "ERROR: Root connection ended (exit $result). Check KernelSU permission."
-                }
-            }
-        } catch (error: Throwable) {
-            terminalState = "ERROR: ${error.message ?: error.javaClass.simpleName}"
-        } finally {
-            session.process = null
-            mainHandler.post {
-                val finalState = if (session.stopRequested) null else terminalState
-                finishSessionOnMain(session, finalState)
-            }
-        }
-    }
-
-    private fun readSessionOutput(session: Session, child: java.lang.Process, fromTile: Boolean): String? {
-        var terminalState: String? = null
+        val mode = if (readonly) "await-readonly" else "await-readwrite"
         var prompted = false
-        child.inputStream.bufferedReader().useLines { lines ->
-            for (line in lines) {
-                if (session.stopRequested) continue
-                when (line) {
-                    "CONNECTED" -> postIfActive(session) { updateOnMain("CONNECTED") }
-                    "WAITING" -> if (!prompted) {
-                        prompted = true
-                        waitForUnlock(session, fromTile)
-                    }
-                    "WORK_CONNECTED", "WORK_LOCKED", "WORK_MISSING" -> postIfActive(session) {
-                        settings.edit { putString("work_state", line) }
-                        sendBroadcast(Intent(ACTION_STATE).setPackage(packageName))
-                    }
-                    "LOCKED" -> terminalState = line
-                    else -> if (line.startsWith("ERROR:")) terminalState = line
+        val terminalState = session.controller.run({ RootShell.start(this, mode) }) { line ->
+            when (line) {
+                "CONNECTED" -> postIfActive(session) { updateOnMain("CONNECTED") }
+                "WAITING" -> if (!prompted) {
+                    prompted = true
+                    waitForUnlock(session, fromTile)
+                }
+                "WORK_CONNECTED", "WORK_LOCKED", "WORK_MISSING" -> postIfActive(session) {
+                    settings.edit { putString("work_state", line) }
+                    sendBroadcast(Intent(ACTION_STATE).setPackage(packageName))
                 }
             }
         }
-        return terminalState
+        mainHandler.post { finishSessionOnMain(session, terminalState) }
     }
 
     private fun postIfActive(session: Session, update: () -> Unit) {
@@ -192,7 +157,11 @@ class BridgeService : Service() {
             if (action == UnlockAction.OPEN_FROM_TILE) tileUnlock.set(unlock)
             updateOnMain("WAITING", unlock)
             if (action == UnlockAction.OPEN_FROM_APP && launch != null) {
-                runCatching { startActivity(launch) }
+                try {
+                    startActivity(launch)
+                } catch (_: RuntimeException) {
+                    // 起動先が利用できなくなっても手動での解除を待つ。
+                }
             }
         }
     }
@@ -202,21 +171,28 @@ class BridgeService : Service() {
         notificationUnlock = unlock
         if (state != "WAITING") tileUnlock.set(null)
         settings.edit { putString("state", state) }
-        runCatching {
-            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(state, unlock))
+        try {
+            val manager = getSystemService(NotificationManager::class.java)
+            if (state == "CONNECTED") manager.cancel(DISCONNECT_NOTIFICATION_ID)
+            manager.notify(NOTIFICATION_ID, buildNotification(state, unlock))
+        } catch (_: RuntimeException) {
+            // 通知を更新できない場合も画面とタイルに反映する。
         }
         refreshTileAndBroadcastState()
     }
 
     private fun finishSessionOnMain(session: Session, terminalState: String?) {
         if (destroyed) return
-        val decision = sessions.onSessionFinished(session) as? FinishDecision.StopService ?: return
+        val decision = sessions.onSessionFinished(session) as? FinishDecision.StopService
+        if (decision != null && (terminalState != null || isActive(settings.getString("state", "")))) {
+            settings.edit { putString("state", terminalState ?: "OFF") }
+        }
+        // 再接続の開始後に届いた切断失敗も通知し、新しいセッションの状態は上書きしない。
+        if (terminalState?.startsWith(BridgeProcess.DISCONNECT_ERROR) == true) notifyDisconnectFailure()
+        if (decision == null) return
         automatic = false
         tileUnlock.set(null)
         notificationUnlock = null
-        if (terminalState != null || isActive(settings.getString("state", ""))) {
-            settings.edit { putString("state", terminalState ?: "OFF") }
-        }
         // 終了通知を受けた画面やタイルがすぐに再接続できるように、先に停止処理を済ませる。
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelfResult(decision.startId)
@@ -228,15 +204,22 @@ class BridgeService : Service() {
         sendBroadcast(Intent(ACTION_STATE).setPackage(packageName))
     }
 
-    private fun signalStop(session: Session) {
-        session.stopRequested = true
-        val current = session.process ?: return
+    private fun notifyDisconnectFailure() {
+        // フォアグラウンド終了時に一緒に消えないよう、停止操作のない別の通知を使う。
+        if (!notificationsGranted()) return
         try {
-            current.outputStream.write("STOP\n".toByteArray())
-            current.outputStream.flush()
-            current.outputStream.close()
-        } catch (_: Exception) {
-            runCatching { current.outputStream.close() }
+            val openApp = PendingIntent.getActivity(
+                this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notification = Notification.Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_bridge)
+                .setContentTitle(getString(R.string.disconnect_error))
+                .setContentText(getString(R.string.disconnect_error_summary))
+                .setContentIntent(openApp)
+                .build()
+            getSystemService(NotificationManager::class.java).notify(DISCONNECT_NOTIFICATION_ID, notification)
+        } catch (_: RuntimeException) {
+            // 権限変更などで通知できなくても、保存したエラーは画面に残す。
         }
     }
 
@@ -246,7 +229,7 @@ class BridgeService : Service() {
         automatic = false
         tileUnlock.set(null)
         unregisterReceiver(screenOff)
-        sessions.requestDisconnect()?.let { signalStop(it) }
+        sessions.requestDisconnect()
         worker.shutdown()
         super.onDestroy()
     }
@@ -256,6 +239,7 @@ class BridgeService : Service() {
     companion object {
         private const val CHANNEL_ID = "bridge"
         private const val NOTIFICATION_ID = 1
+        private const val DISCONNECT_NOTIFICATION_ID = 2
 
         @Volatile private var running = false
         @Volatile private var automatic = false
@@ -280,8 +264,10 @@ class BridgeService : Service() {
         }
 
         fun refreshTile(context: Context) {
-            runCatching {
+            try {
                 TileService.requestListeningState(context, ComponentName(context, BridgeTileService::class.java))
+            } catch (_: RuntimeException) {
+                // タイルの再取得時に最新の状態を反映する。
             }
         }
 

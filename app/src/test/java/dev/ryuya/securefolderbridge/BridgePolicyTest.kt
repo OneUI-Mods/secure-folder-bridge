@@ -15,6 +15,43 @@ class BridgePolicyTest {
     @get:Rule val temporary = TemporaryFolder()
 
     @Test
+    fun bootIsHandledOnceAndUnknownCountsNeverStartAConnection() {
+        assertTrue(BridgePolicy.shouldHandleBoot(0, -1))
+        assertTrue(BridgePolicy.shouldHandleBoot(24, -1))
+        assertFalse(BridgePolicy.shouldHandleBoot(24, 24))
+        assertTrue(BridgePolicy.shouldHandleBoot(25, 24))
+        assertFalse(BridgePolicy.shouldHandleBoot(-1, 24))
+        assertFalse(BridgePolicy.shouldHandleBoot(-1, -1))
+    }
+
+    @Test
+    fun unlockBackoffCapsAtFiveSecondsAndResetsForEachWait() {
+        repeat(2) {
+            val backoff = BridgePolicy.UnlockBackoff()
+            assertEquals(listOf(1L, 2L, 5L, 5L, 5L), List(5) { backoff.nextSeconds() })
+        }
+    }
+
+    @Test
+    fun emptyRootIsRejectedButReadableStandardDirectoryCanBeEmptyOrPopulated() {
+        val root = temporary.newFolder()
+        assertEquals(false, BridgePolicy.hasDirectoryEntries(root.toPath()))
+        assertFalse(BridgePolicy.isStorageDecrypted(root))
+        val pictures = File(root, "Pictures")
+        assertTrue(pictures.mkdir())
+        assertEquals(true, BridgePolicy.hasDirectoryEntries(root.toPath()))
+        assertEquals(false, BridgePolicy.hasDirectoryEntries(pictures.toPath()))
+        assertTrue(BridgePolicy.isStorageDecrypted(root))
+        assertTrue(File(pictures, "photo.jpg").createNewFile())
+        assertEquals(true, BridgePolicy.hasDirectoryEntries(pictures.toPath()))
+        assertTrue(BridgePolicy.isStorageDecrypted(root))
+        val link = File(temporary.newFolder(), "storage")
+        Files.createSymbolicLink(link.toPath(), root.toPath())
+        assertEquals(null, BridgePolicy.hasDirectoryEntries(link.toPath()))
+        assertFalse(BridgePolicy.isStorageDecrypted(link))
+    }
+
+    @Test
     fun disabledOrAutomaticConnectionsOnlyShowNotification() {
         for (fromTile in listOf(false, true)) {
             assertEquals(UnlockAction.NOTIFICATION_ONLY, BridgePolicy.unlockAction(false, false, fromTile))

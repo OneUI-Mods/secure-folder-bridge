@@ -3,9 +3,8 @@ package dev.ryuya.securefolderbridge
 /** セッションの切り替えと開始要求の管理はメインスレッドで行う。 */
 internal class BridgeSessionTracker {
     class Session(val id: Long, val automatic: Boolean) {
-        // 停止要求と子プロセスだけを、このセッションのワーカーと共有する。
-        @Volatile var stopRequested = false
-        @Volatile var process: java.lang.Process? = null
+        val controller = BridgeProcess()
+        val stopRequested get() = controller.stopRequested
     }
 
     sealed interface StartDecision {
@@ -45,7 +44,7 @@ internal class BridgeSessionTracker {
 
     fun isActiveSession(session: Session): Boolean = activeSession === session
 
-    fun requestDisconnect(): Session? = activeSession?.also { it.stopRequested = true }
+    fun requestDisconnect(): Session? = activeSession?.also { it.controller.requestStop() }
 
     fun currentLatestStartId(): Int = latestStartId
 

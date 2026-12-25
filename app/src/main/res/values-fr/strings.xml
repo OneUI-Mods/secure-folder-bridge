@@ -8,6 +8,11 @@
     <string name="disconnected">Déconnecté</string>
     <string name="connecting">Connexion…</string>
     <string name="connection_error">Connexion impossible</string>
+    <string name="disconnect_error">Déconnexion impossible</string>
+    <string name="disconnect_error_summary">Les fichiers sont peut-être encore partagés. Vérifiez les dossiers de destination.</string>
+    <string name="notification_permission_summary">Sans autorisation, la notification de déverrouillage ne s’affichera pas lors d’une connexion au démarrage ou depuis les réglages rapides.</string>
+    <string name="allow_notifications">Autoriser les notifications</string>
+    <string name="tile_waiting_no_notifications">En attente · Notifications désactivées</string>
     <string name="connected_summary">Ces dossiers ouvrent les fichiers originaux du Dossier sécurisé. Les modifications sont partagées entre les profils.</string>
     <string name="disconnected_summary">Activez la connexion. Si un déverrouillage est nécessaire, l’appli attendra.</string>
     <string name="connecting_summary">Vérification de l’accès et connexion des dossiers.</string>

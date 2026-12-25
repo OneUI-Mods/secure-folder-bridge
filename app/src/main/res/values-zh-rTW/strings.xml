@@ -8,6 +8,11 @@
     <string name="disconnected">未連線</string>
     <string name="connecting">正在連線…</string>
     <string name="connection_error">無法連線</string>
+    <string name="disconnect_error">無法中斷連線</string>
+    <string name="disconnect_error_summary">檔案可能仍在共用中。請檢查目的地資料夾。</string>
+    <string name="notification_permission_summary">若不允許通知，開機後自動連線或透過快速設定圖塊連線時，將不會顯示等待解鎖的通知。</string>
+    <string name="allow_notifications">允許通知</string>
+    <string name="tile_waiting_no_notifications">等待解鎖 · 通知已關閉</string>
     <string name="connected_summary">這些資料夾連接到安全資料夾內的原始檔案。各設定檔共用編輯結果。</string>
     <string name="disconnected_summary">請開啟連線。如果需要解鎖，系統會等您解鎖後再連線。</string>
     <string name="connecting_summary">正在檢查存取權限並連接資料夾。</string>

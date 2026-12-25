@@ -13,16 +13,22 @@ class BridgeTileService : TileService() {
         // システムが単色に着色しても矢印が残るよう、背景を透過した図柄を使う。
         tile.icon = Icon.createWithResource(this, R.drawable.ic_bridge_tile)
         tile.state = if (BridgeService.isActive(state)) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
-        tile.subtitle = getString(when (state) {
-            "CONNECTED" -> R.string.connected
-            "CONNECTING" -> R.string.connecting
-            "WAITING" -> R.string.tile_waiting
+        tile.subtitle = getString(when {
+            state.startsWith(BridgeProcess.DISCONNECT_ERROR) -> R.string.disconnect_error
+            state == "CONNECTED" -> R.string.connected
+            state == "CONNECTING" -> R.string.connecting
+            state == "WAITING" && !notificationsGranted() -> R.string.tile_waiting_no_notifications
+            state == "WAITING" -> R.string.tile_waiting
             else -> R.string.disconnected
         })
         // タイルからの操作で実際に解除が必要になったときだけパネルを閉じる。
         if (state == "WAITING") {
             BridgeService.takeTileUnlock()?.let { unlock ->
-                runCatching { startActivityAndCollapse(unlock) }
+                try {
+                    startActivityAndCollapse(unlock)
+                } catch (_: RuntimeException) {
+                    // 解除画面を開けなくてもタイルの待機表示は更新する。
+                }
             }
         }
         tile.updateTile()

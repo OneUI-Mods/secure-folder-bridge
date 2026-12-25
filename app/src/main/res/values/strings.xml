@@ -8,6 +8,11 @@
     <string name="disconnected">Disconnected</string>
     <string name="connecting">Connecting…</string>
     <string name="connection_error">Could not connect</string>
+    <string name="disconnect_error">Could not disconnect</string>
+    <string name="disconnect_error_summary">Files may still be shared. Check the folder locations.</string>
+    <string name="notification_permission_summary">Without notification permission, you won’t see the unlock reminder when you connect after startup or from Quick Settings.</string>
+    <string name="allow_notifications">Allow notifications</string>
+    <string name="tile_waiting_no_notifications">Waiting · Notifications off</string>
     <string name="connected_summary">These folders open the original Secure Folder files. Changes are shared across profiles.</string>
     <string name="disconnected_summary">Turn on the connection. If an unlock is needed, the bridge will wait for you.</string>
     <string name="connecting_summary">Checking access and connecting your folders.</string>

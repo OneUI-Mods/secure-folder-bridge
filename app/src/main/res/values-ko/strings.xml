@@ -8,6 +8,11 @@
     <string name="disconnected">연결 안 됨</string>
     <string name="connecting">연결 중…</string>
     <string name="connection_error">연결할 수 없음</string>
+    <string name="disconnect_error">연결을 해제하지 못했습니다</string>
+    <string name="disconnect_error_summary">파일이 계속 공유되고 있을 수 있습니다. 연결 대상 폴더를 확인하세요.</string>
+    <string name="notification_permission_summary">알림을 허용하지 않으면 기기 시작 시 자동으로 연결하거나 빠른 설정 타일로 연결할 때 잠금 해제 대기 알림이 표시되지 않습니다.</string>
+    <string name="allow_notifications">알림 허용</string>
+    <string name="tile_waiting_no_notifications">잠금 해제 대기 · 알림 꺼짐</string>
     <string name="connected_summary">보안 폴더의 원본 파일에 연결되어 있습니다. 편집 내용은 각 프로필에서 공유됩니다.</string>
     <string name="disconnected_summary">연결을 켜세요. 잠금 해제가 필요하면 해제될 때까지 기다립니다.</string>
     <string name="connecting_summary">접근 권한을 확인하고 폴더를 연결하고 있습니다.</string>

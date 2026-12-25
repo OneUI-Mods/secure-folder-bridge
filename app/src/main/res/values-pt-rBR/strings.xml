@@ -8,6 +8,11 @@
     <string name="disconnected">Desconectado</string>
     <string name="connecting">Conectando…</string>
     <string name="connection_error">Não foi possível conectar</string>
+    <string name="disconnect_error">Não foi possível desconectar</string>
+    <string name="disconnect_error_summary">Os arquivos ainda podem estar compartilhados. Verifique as pastas de destino.</string>
+    <string name="notification_permission_summary">Sem permissão para enviar notificações, o aviso de desbloqueio não aparecerá ao conectar após a inicialização ou pelas configurações rápidas.</string>
+    <string name="allow_notifications">Permitir notificações</string>
+    <string name="tile_waiting_no_notifications">Aguardando · Sem avisos</string>
     <string name="connected_summary">Estas pastas abrem os arquivos originais da Pasta Segura. As alterações são compartilhadas entre os perfis.</string>
     <string name="disconnected_summary">Ative a conexão. Se for preciso desbloquear, o app aguardará.</string>
     <string name="connecting_summary">Verificando o acesso e conectando as pastas.</string>

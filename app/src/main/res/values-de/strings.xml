@@ -8,6 +8,11 @@
     <string name="disconnected">Nicht verbunden</string>
     <string name="connecting">Verbindung wird hergestellt…</string>
     <string name="connection_error">Verbindung fehlgeschlagen</string>
+    <string name="disconnect_error">Trennen fehlgeschlagen</string>
+    <string name="disconnect_error_summary">Dateien sind möglicherweise noch freigegeben. Prüfe die Zielordner.</string>
+    <string name="notification_permission_summary">Ohne Benachrichtigungen erhältst du beim Verbinden nach dem Start oder über die Schnelleinstellungen keinen Hinweis zum Entsperren.</string>
+    <string name="allow_notifications">Benachrichtigungen erlauben</string>
+    <string name="tile_waiting_no_notifications">Warten · Meldungen aus</string>
     <string name="connected_summary">Diese Ordner öffnen die Originaldateien im Sicheren Ordner. Änderungen gelten für alle Profile.</string>
     <string name="disconnected_summary">Aktivieren Sie die Verbindung. Falls nötig, wartet die App auf das Entsperren.</string>
     <string name="connecting_summary">Der Zugriff wird geprüft und die Ordner werden verbunden.</string>

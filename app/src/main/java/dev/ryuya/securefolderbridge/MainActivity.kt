@@ -16,6 +16,7 @@ import android.provider.Settings
 import android.view.View
 import android.view.WindowInsets
 import android.widget.CompoundButton
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import com.google.android.material.color.DynamicColors
@@ -25,12 +26,18 @@ import dev.ryuya.securefolderbridge.databinding.ActivityMainBinding
 import dev.ryuya.securefolderbridge.databinding.ViewDestinationBinding
 import java.util.concurrent.Executors
 
+internal fun Context.notificationsGranted() =
+    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
 /** 画面を閉じてもサービスが独立して接続を管理する。 */
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val worker = Executors.newSingleThreadExecutor()
     private val settings get() = getSharedPreferences("settings", MODE_PRIVATE)
     private var refreshing = false
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        renderNotificationGuide()
+    }
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = render()
     }
@@ -62,6 +69,7 @@ class MainActivity : AppCompatActivity() {
         binding.versionFooter.text = getString(R.string.version_footer, BuildConfig.VERSION_NAME)
         configureDestination(binding.mainDestination, 0, R.string.main_profile, R.drawable.ic_phone, R.string.copy_main_path)
         configureDestination(binding.workDestination, 10, R.string.work_profile, R.drawable.ic_work, R.string.copy_work_path)
+        binding.connectionSwitch.isSaveEnabled = false
         binding.connectionSwitch.setOnCheckedChangeListener { _, enabled ->
             if (!refreshing) {
                 when {
@@ -72,6 +80,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         fun bindOption(switch: CompoundButton, key: String) {
+            switch.isSaveEnabled = false
             switch.setOnCheckedChangeListener { _, enabled ->
                 if (!refreshing) {
                     settings.edit { putBoolean(key, enabled) }
@@ -86,15 +95,26 @@ class MainActivity : AppCompatActivity() {
         bindOption(binding.confirmConnectSwitch, "confirm_connect")
         bindOption(binding.autoOpenUnlockSwitch, "auto_open_unlock")
         binding.checkAccess.setOnClickListener { checkAccess() }
+        binding.allowNotifications.setOnClickListener { requestNotificationPermission(openSettings = true) }
+        binding.autoBootSwitch.isSaveEnabled = false
         binding.autoBootSwitch.setOnCheckedChangeListener { _, enabled ->
             if (!refreshing) {
                 settings.edit { putBoolean("auto_boot", enabled) }
-                if (enabled) requestNotificationPermission()
-                else if (BridgeService.waitingAfterBoot(this)) {
+                if (enabled) {
+                    renderNotificationGuide()
+                    requestNotificationPermission()
+                } else if (BridgeService.waitingAfterBoot(this)) {
                     startService(Intent(this, BridgeService::class.java).setAction(BridgeService.STOP))
                 }
             }
         }
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        // 更新前の画面状態が残っていても、復元中は操作として扱わない。
+        refreshing = true
+        super.onRestoreInstanceState(savedInstanceState)
+        render()
     }
 
     private fun configureDestination(row: ViewDestinationBinding, user: Int, name: Int, icon: Int, description: Int) {
@@ -118,11 +138,17 @@ class MainActivity : AppCompatActivity() {
         val active = BridgeService.isActive(state)
         val readonly = settings.getBoolean("readonly", false)
         val work = settings.getBoolean("work_profile", true)
-        val workExists = runCatching {
-            val workUser = UserHandle.getUserHandleForUid(10 * 100_000)
-            getSystemService(UserManager::class.java).userProfiles.contains(workUser)
-        }.getOrDefault(false)
-        val error = state.startsWith("ERROR:")
+        val workState = if (connected && work) settings.getString("work_state", null) else null
+        val workExists = when (workState) {
+            "WORK_CONNECTED", "WORK_LOCKED" -> true
+            "WORK_MISSING" -> false
+            else -> runCatching {
+                val workUser = UserHandle.getUserHandleForUid(10 * 100_000)
+                getSystemService(UserManager::class.java).userProfiles.contains(workUser)
+            }.getOrDefault(false)
+        }
+        val disconnectError = state.startsWith(BridgeProcess.DISCONNECT_ERROR)
+        val error = disconnectError || state.startsWith("ERROR:")
         refreshing = true
         binding.connectionSwitch.isChecked = active
         binding.connectionSwitch.isEnabled = !connecting
@@ -154,6 +180,7 @@ class MainActivity : AppCompatActivity() {
             connected -> R.string.connected
             connecting -> R.string.connecting
             waiting -> R.string.waiting_unlock
+            disconnectError -> R.string.disconnect_error
             error -> R.string.connection_error
             else -> R.string.disconnected
         })
@@ -161,6 +188,7 @@ class MainActivity : AppCompatActivity() {
             connected -> R.string.connected_summary
             connecting -> R.string.connecting_summary
             waiting -> R.string.waiting_unlock_summary
+            disconnectError -> R.string.disconnect_error_summary
             error -> R.string.error_summary
             state == "LOCKED" -> R.string.locked_summary
             else -> R.string.disconnected_summary
@@ -169,28 +197,47 @@ class MainActivity : AppCompatActivity() {
             if (connected) com.google.android.material.R.attr.colorSecondaryContainer
             else com.google.android.material.R.attr.colorSurfaceContainerHigh))
         binding.errorCard.visibility = if (error) View.VISIBLE else View.GONE
-        binding.errorDetails.text = if (error) state.removePrefix("ERROR:").trim() else ""
+        binding.errorDetails.text = if (error) state.substringAfter(':').trim() else ""
         binding.mainDestination.profileStatus.setText(when {
             connected -> R.string.connected
             connecting -> R.string.connecting
             waiting -> R.string.waiting_unlock
+            disconnectError -> R.string.disconnect_error
             else -> R.string.disconnected
         })
         binding.workDestination.profileStatus.setText(when {
-            !workExists || settings.getString("work_state", "") == "WORK_MISSING" -> R.string.work_missing
+            !workExists -> R.string.work_missing
             !work -> R.string.disabled
+            disconnectError -> R.string.disconnect_error
             connecting -> R.string.connecting
             !connected -> R.string.disconnected
-            settings.getString("work_state", "") == "WORK_CONNECTED" -> R.string.connected
+            workState == "WORK_CONNECTED" -> R.string.connected
             else -> R.string.work_paused
         })
         refreshing = false
     }
 
-    private fun requestNotificationPermission() {
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
+    private fun renderNotificationGuide() {
+        val visibility = if (notificationsGranted()) View.GONE else View.VISIBLE
+        if (binding.notificationGuide.visibility != visibility) {
+            binding.notificationGuide.visibility = visibility
+            BridgeService.refreshTile(this)
         }
+    }
+
+    private fun requestNotificationPermission(openSettings: Boolean = false) {
+        if (notificationsGranted()) return
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (settings.getBoolean("notification_requested", false) && !shouldShowRequestPermissionRationale(permission)) {
+            // 再要求できない場合は、案内のボタンを押したときだけ設定画面へ進む。
+            if (openSettings) {
+                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            }
+            return
+        }
+        settings.edit { putBoolean("notification_requested", true) }
+        notificationPermission.launch(permission)
     }
 
     private fun startConnection() {
@@ -249,6 +296,11 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         registerReceiver(receiver, IntentFilter(BridgeService.ACTION_STATE), RECEIVER_NOT_EXPORTED)
         render()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        renderNotificationGuide()
     }
 
     override fun onStop() {

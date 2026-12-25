@@ -24,6 +24,7 @@ internal fun setMaterialYouEnabled(context: Context, enabled: Boolean) {
 internal fun AppCompatActivity.materialYouSetting(): LinearLayout {
     val supported = isMaterialYouSupported()
     val toggle = MaterialSwitch(this).apply {
+        isSaveEnabled = false
         setText(R.string.material_you)
         setTextAppearance(MaterialR.style.TextAppearance_Material3_TitleMedium)
         minHeight = (48 * resources.displayMetrics.density).toInt()

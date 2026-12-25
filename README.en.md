@@ -1,6 +1,6 @@
 # Secure Folder Bridge
 
-Installing v0.2.13 requires Android 17 (API 37) or later.
+Installing v0.2.14 requires Android 17 (API 37) or later.
 
 [日本語](README.md) · [English](README.en.md)
 
@@ -23,6 +23,8 @@ Choose **Open-source licenses** from the top-right menu to browse and search a s
 3. Open **Internal storage / SecureFolder** in Samsung My Files or another file manager.
 
 Add the **Folder Bridge** tile from the Quick Settings editor. Tap to connect. Tap again while connected, connecting, or waiting for an unlock to disconnect or cancel the request. By default, the panel stays open even while the bridge waits for you to unlock Secure Folder.
+
+Tap **Allow notifications** in the app to receive unlock reminders for automatic and tile connections. If disconnection fails, files may still be shared. Check the error details and the folder locations.
 
 ## Lock behavior and automatic connection
 

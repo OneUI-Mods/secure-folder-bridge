@@ -43,7 +43,7 @@
                         android:layout_marginTop="12dp" android:indeterminate="true" android:visibility="gone" />
                     <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:layout_marginTop="16dp" />
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/connection_switch"
+                    <com.google.android.material.materialswitch.MaterialSwitch android:saveEnabled="false" android:id="@+id/connection_switch"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:minHeight="64dp" android:layout_marginTop="4dp" android:text="@string/connect_folder"
                         android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
@@ -64,6 +64,20 @@
                         android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnErrorContainer" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
+            <LinearLayout android:id="@+id/notification_guide"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:layout_marginTop="16dp"
+                android:paddingHorizontal="4dp" android:visibility="gone">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/notification_permission_summary"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/allow_notifications"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/allow_notifications" />
+            </LinearLayout>
             <com.google.android.material.textview.MaterialTextView android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginTop="28dp" android:layout_marginBottom="12dp"
                 android:layout_marginHorizontal="4dp" android:text="@string/destinations"
@@ -80,7 +94,7 @@
                 app:cardElevation="0dp" app:strokeWidth="0dp" app:shapeAppearanceOverlay="@style/Shape.Bridge.Card">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:orientation="vertical" android:paddingHorizontal="20dp" android:paddingVertical="12dp">
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/read_only_switch"
+                    <com.google.android.material.materialswitch.MaterialSwitch android:saveEnabled="false" android:id="@+id/read_only_switch"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp"
                         android:text="@string/read_only" android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
                     <com.google.android.material.textview.MaterialTextView android:layout_width="match_parent"
@@ -88,7 +102,7 @@
                         android:layout_marginBottom="16dp" android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="?attr/colorOnSurfaceVariant" />
                     <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/work_profile_switch"
+                    <com.google.android.material.materialswitch.MaterialSwitch android:saveEnabled="false" android:id="@+id/work_profile_switch"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
                         android:layout_marginTop="8dp" android:text="@string/work_enabled"
                         android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
@@ -96,7 +110,7 @@
                         android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/work_description"
                         android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnSurfaceVariant" />
                     <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/quick_connect_switch"
+                    <com.google.android.material.materialswitch.MaterialSwitch android:saveEnabled="false" android:id="@+id/quick_connect_switch"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
                         android:layout_marginTop="8dp" android:text="@string/quick_connect"
                         android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
@@ -104,7 +118,7 @@
                         android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/quick_connect_description"
                         android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnSurfaceVariant" />
                     <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/keep_on_screen_off_switch"
+                    <com.google.android.material.materialswitch.MaterialSwitch android:saveEnabled="false" android:id="@+id/keep_on_screen_off_switch"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
                         android:layout_marginTop="8dp" android:text="@string/keep_on_screen_off"
                         android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
@@ -112,7 +126,7 @@
                         android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/keep_on_screen_off_description"
                         android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnSurfaceVariant" />
                     <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/confirm_connect_switch"
+                    <com.google.android.material.materialswitch.MaterialSwitch android:saveEnabled="false" android:id="@+id/confirm_connect_switch"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
                         android:layout_marginTop="8dp" android:text="@string/confirm_connect"
                         android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
@@ -120,7 +134,7 @@
                         android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/confirm_connect_description"
                         android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnSurfaceVariant" />
                     <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/auto_open_unlock_switch"
+                    <com.google.android.material.materialswitch.MaterialSwitch android:saveEnabled="false" android:id="@+id/auto_open_unlock_switch"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
                         android:layout_marginTop="8dp" android:text="@string/auto_open_unlock"
                         android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
@@ -128,7 +142,7 @@
                         android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="@string/auto_open_unlock_description"
                         android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorOnSurfaceVariant" />
                     <com.google.android.material.divider.MaterialDivider android:layout_width="match_parent" android:layout_height="wrap_content" />
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/auto_boot_switch"
+                    <com.google.android.material.materialswitch.MaterialSwitch android:saveEnabled="false" android:id="@+id/auto_boot_switch"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp"
                         android:layout_marginTop="8dp" android:text="@string/auto_boot" android:textAppearance="?attr/textAppearanceTitleMedium" android:drawablePadding="16dp" />
                     <com.google.android.material.textview.MaterialTextView android:layout_width="match_parent"

@@ -1,7 +1,11 @@
 package dev.ryuya.securefolderbridge
 
 import java.io.File
+import java.io.IOException
+import java.nio.file.DirectoryIteratorException
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
 
 /** 端末の状態取得と切り離した接続条件。 */
 object BridgePolicy {
@@ -10,6 +14,22 @@ object BridgePolicy {
     enum class Access { AVAILABLE, AVAILABLE_QUICK, LOCKED }
 
     enum class UnlockAction { NOTIFICATION_ONLY, OPEN_FROM_APP, OPEN_FROM_TILE }
+
+    enum class WorkState { CONNECTED, LOCKED, MISSING }
+
+    /** 待機を始めるたびに作り直し、長時間の待機でも上限を超えない。 */
+    class UnlockBackoff {
+        private var seconds = 1L
+
+        fun nextSeconds(): Long {
+            val delay = seconds
+            seconds = if (delay == 1L) 2L else 5L
+            return delay
+        }
+    }
+
+    fun shouldHandleBoot(bootCount: Int, lastHandled: Int): Boolean =
+        bootCount >= 0 && bootCount != lastHandled
 
     fun unlockAction(autoOpenUnlock: Boolean, automatic: Boolean, fromTile: Boolean): UnlockAction = when {
         !autoOpenUnlock || automatic -> UnlockAction.NOTIFICATION_ONLY
@@ -37,19 +57,25 @@ object BridgePolicy {
         "Android", "DCIM", "Download", "Documents", "Pictures", "Music", "Movies", "Alarms", "Notifications",
     )
 
-    /** 暗号化された名前だけが見える場合や鍵が失われた場合は接続しない。 */
-    fun isStorageDecrypted(directory: File): Boolean {
+    /** 先頭だけを調べ、空なら false、列挙できない場合は null を返す。 */
+    internal fun hasDirectoryEntries(directory: Path): Boolean? {
         return try {
-            if (!directory.isDirectory || Files.isSymbolicLink(directory.toPath())) return false
-            val names = directory.list() ?: return false
-            standardDirectories.any { name ->
-                if (name !in names) return@any false
-                val child = File(directory, name)
-                !Files.isSymbolicLink(child.toPath()) && child.isDirectory && child.list() != null
-            }
+            if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) return null
+            Files.newDirectoryStream(directory).use { it.iterator().hasNext() }
+        } catch (_: IOException) {
+            null
+        } catch (_: DirectoryIteratorException) {
+            null
         } catch (_: SecurityException) {
-            false
+            null
         }
+    }
+
+    /** ルートの全件列挙を避け、読み出せる標準フォルダが一つあれば空でも認める。 */
+    fun isStorageDecrypted(directory: File): Boolean {
+        val root = directory.toPath()
+        if (hasDirectoryEntries(root) != true) return false
+        return standardDirectories.any { hasDirectoryEntries(root.resolve(it)) != null }
     }
 
     fun classifyAccess(

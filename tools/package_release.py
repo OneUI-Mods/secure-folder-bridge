@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Build and package a continuously signed release from committed sources."""
+"""コミット済みのソースから同じ署名鍵でリリースを作成する。"""
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CERTIFICATE = 'ff3177d13d36bdcee6abf4d8cab0804fd886a8a15a7fe56ad9712b6c286822cc'
@@ -35,6 +36,13 @@ def main():
     assert "targetSdkVersion:'37'" in badging and 'application-debuggable' not in badging
     signature = run(tools / 'apksigner', 'verify', '--verbose', '--print-certs', apk, capture=True).stdout
     assert CERTIFICATE in signature
+    if 'Verified using v1 scheme (JAR signing): false' not in signature.splitlines():
+        raise SystemExit('Expected an APK without v1 signing')
+    # 対象 SDK によって検証が省略された場合も、V1 の署名ファイルが残っていないことを確認する。
+    with zipfile.ZipFile(apk) as archive:
+        if any(name.upper().startswith('META-INF/') and name.upper().endswith('.SF')
+               for name in archive.namelist()):
+            raise SystemExit('Unexpected v1 signature file in APK')
     run(tools / 'zipalign', '-c', '-P', '16', '4', apk)
     destination = ROOT / 'artifacts/release' / version
     destination.mkdir(parents=True, exist_ok=True)

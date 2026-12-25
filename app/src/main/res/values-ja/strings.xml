@@ -8,6 +8,11 @@
     <string name="disconnected">未接続</string>
     <string name="connecting">接続しています…</string>
     <string name="connection_error">接続できませんでした</string>
+    <string name="disconnect_error">切断に失敗しました</string>
+    <string name="disconnect_error_summary">ファイルの共有が続いている可能性があります。接続先のフォルダを確認してください。</string>
+    <string name="notification_permission_summary">通知を許可しないと、起動時の自動接続やクイック設定タイルからの接続で、ロック解除を待っている間の通知が表示されません。</string>
+    <string name="allow_notifications">通知を許可</string>
+    <string name="tile_waiting_no_notifications">解除待ち・通知オフ</string>
     <string name="connected_summary">Secure Folder内の元ファイルに接続しています。編集内容は各プロファイルで共通です。</string>
     <string name="disconnected_summary">接続をオンにしてください。ロック解除が必要な場合は、解除されるまで待機します。</string>
     <string name="connecting_summary">アクセスを確認し、フォルダを接続しています。</string>

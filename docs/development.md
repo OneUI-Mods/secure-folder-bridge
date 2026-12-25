@@ -40,7 +40,11 @@ Version 0.2.0 UI validation uses a separate Android 17 emulator, not the shared 
 
 ## Optional startup
 
-`RECEIVE_BOOT_COMPLETED` starts the existing special-use foreground service only when `auto_boot` is enabled (default false). Credential-encrypted preferences are read after main-user unlock; no locked-boot receiver is used. The root controller waits for an interactive display and normal TrustManager/UserManager unlock checks. While waiting it sleeps for five seconds without a wake lock, alarms, or mounted source paths. STOP/pipe EOF cancels the wait. Once connected, screen-off/lock behavior remains unchanged; this option does not continually reconnect after locks. Missing user10 storage skips the work keeper, and UserManager profile handles disable unavailable work controls in the UI.
+`BOOT_COMPLETED` is handled once per `Settings.Global.BOOT_COUNT` after the first main-user unlock. Only the last handled count is stored in device-protected preferences. A missing count or failed write skips automatic startup. The foreground service starts only if the credential-encrypted `auto_boot` preference is enabled (default true). There is no locked-boot receiver. Notification permission is requested from the app screen.
+
+The controller waits 1, then 2, then 5 seconds between unlock checks. STOP or pipe EOF cancels the wait immediately. When screen-off connections are disabled, an inactive display skips the remaining checks. The connected loop still runs every 750 ms and reports changes between connected, locked and missing work profiles.
+
+The service allows 20 seconds for the first protocol response and 15 seconds for output and exit after STOP. Waiting for unlock and holding a connection have no deadline. The root controller allows 3 seconds per helper operation and 12 seconds to shut down after the control pipe closes. A failed detach preserves the diagnostic in the app and posts a separate notification when permitted.
 
 The [Android foreground-service restrictions](https://developer.android.com/develop/background-work/services/fgs/changes) and [boot broadcast contract](https://developer.android.com/reference/android/content/Intent#ACTION_BOOT_COMPLETED) define the startup path. A root grant must already exist. Failures are reported rather than repeatedly requesting permission in the background.
 

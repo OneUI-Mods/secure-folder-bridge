@@ -1,5 +1,6 @@
 package dev.ryuya.securefolderbridge
 
+import dev.ryuya.securefolderbridge.BridgePolicy.WorkState
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.channels.OverlappingFileLockException
@@ -18,6 +19,49 @@ import org.junit.rules.TemporaryFolder
 
 class RootMainLockTest {
     @get:Rule val temporary = TemporaryFolder()
+
+    @Test
+    fun workMonitorReportsEveryTransitionOnceAndOnlyMountsWhenNeeded() {
+        val events = mutableListOf<String>()
+        val monitor = RootMain.WorkMonitor(
+            attach = { events += "attach" },
+            detach = { events += "detach" },
+            report = { events += it },
+        )
+        for (state in listOf(
+            WorkState.MISSING, WorkState.LOCKED, WorkState.MISSING, WorkState.CONNECTED,
+            WorkState.LOCKED, WorkState.CONNECTED, WorkState.MISSING,
+        )) {
+            monitor.update(state)
+            monitor.update(state)
+        }
+        assertEquals(
+            listOf(
+                "WORK_MISSING", "WORK_LOCKED", "WORK_MISSING", "attach", "WORK_CONNECTED",
+                "detach", "WORK_LOCKED", "attach", "WORK_CONNECTED", "detach", "WORK_MISSING",
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun failedWorkDetachDoesNotAnnounceACompletedTransition() {
+        val events = mutableListOf<String>()
+        val monitor = RootMain.WorkMonitor({}, { error("切断失敗") }, { events += it })
+        monitor.update(WorkState.CONNECTED)
+        assertThrows(IllegalStateException::class.java) { monitor.update(WorkState.LOCKED) }
+        assertEquals(listOf("WORK_CONNECTED"), events)
+    }
+
+    @Test
+    fun keeperReportsNativeDetachErrorAfterControlPipeCloses() {
+        val process = ProcessBuilder(
+            "sh", "-c", "read command; echo 'ERROR: detach failed' >&2; exit 1",
+        ).redirectErrorStream(true).start()
+        val error = assertThrows(IllegalStateException::class.java) { RootMain.stopKeeper(process) }
+        assertEquals("detach failed", error.message)
+        assertFalse(process.isAlive)
+    }
 
     private fun assertLockHeld(lockFile: File) {
         RandomAccessFile(lockFile, "rw").use { other ->

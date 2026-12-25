@@ -8,6 +8,11 @@
     <string name="disconnected">未连接</string>
     <string name="connecting">正在连接…</string>
     <string name="connection_error">无法连接</string>
+    <string name="disconnect_error">断开连接失败</string>
+    <string name="disconnect_error_summary">文件可能仍在共享。请检查目标文件夹。</string>
+    <string name="notification_permission_summary">如果不允许通知，开机后自动连接或通过快捷设置图块连接时，将不会显示等待解锁的通知。</string>
+    <string name="allow_notifications">允许通知</string>
+    <string name="tile_waiting_no_notifications">等待解锁 · 通知已关闭</string>
     <string name="connected_summary">这些文件夹连接到安全文件夹内的原始文件。各配置文件共享编辑结果。</string>
     <string name="disconnected_summary">请开启连接。如果需要解锁，将等待您解锁后再连接。</string>
     <string name="connecting_summary">正在检查访问权限并连接文件夹。</string>
