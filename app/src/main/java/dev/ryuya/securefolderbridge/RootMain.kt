@@ -53,9 +53,11 @@ object RootMain {
         private val secureStorage = File("/data/media/150")
         private val workStorage = File("/data/media/10")
 
+        fun isDeviceInteractive(): Boolean = interactive.invoke(power) == true
+
         fun classifyAccess(): BridgePolicy.Access {
             // 消灯中の接続を許可しない場合は、他のサービスやストレージへ問い合わせない。
-            val deviceInteractive = options.keepOnScreenOff || interactive.invoke(power) == true
+            val deviceInteractive = options.keepOnScreenOff || isDeviceInteractive()
             if (!deviceInteractive) return BridgePolicy.Access.LOCKED
             val mainUnlocked = isUnlocked(0)
             val mainLocked = mainUnlocked && !options.keepOnScreenOff && isLocked(0)
@@ -275,7 +277,13 @@ object RootMain {
                         work?.update(gate.workState())
                         println("CONNECTED")
                         System.out.flush()
-                        while (!stopped.await(750, TimeUnit.MILLISECONDS)) {
+                        while (stopped.count != 0L) {
+                            // 消灯時に切断する場合は、接続判定でのみ画面状態を問い合わせる。
+                            val pollMillis = BridgePolicy.connectedPollMillis(
+                                options.keepOnScreenOff,
+                                if (options.keepOnScreenOff) gate.isDeviceInteractive() else true,
+                            )
+                            if (stopped.await(pollMillis, TimeUnit.MILLISECONDS)) break
                             if (!gate.canConnect()) {
                                 println("LOCKED")
                                 break

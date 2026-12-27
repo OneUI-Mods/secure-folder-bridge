@@ -33,6 +33,14 @@ class BridgePolicyTest {
     }
 
     @Test
+    fun connectedPollingSlowsOnlyWhenKeepingConnectionOnScreenOff() {
+        assertEquals(750L, BridgePolicy.connectedPollMillis(keepOnScreenOff = false, deviceInteractive = false))
+        assertEquals(750L, BridgePolicy.connectedPollMillis(keepOnScreenOff = false, deviceInteractive = true))
+        assertEquals(5_000L, BridgePolicy.connectedPollMillis(keepOnScreenOff = true, deviceInteractive = true))
+        assertEquals(15_000L, BridgePolicy.connectedPollMillis(keepOnScreenOff = true, deviceInteractive = false))
+    }
+
+    @Test
     fun emptyRootIsRejectedButReadableStandardDirectoryCanBeEmptyOrPopulated() {
         val root = temporary.newFolder()
         assertEquals(false, BridgePolicy.hasDirectoryEntries(root.toPath()))

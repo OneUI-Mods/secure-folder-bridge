@@ -9,6 +9,10 @@ import java.nio.file.Path
 
 /** 端末の状態取得と切り離した接続条件。 */
 object BridgePolicy {
+    const val ACTIVE_POLL_MILLIS = 750L
+    const val KEEP_INTERACTIVE_POLL_MILLIS = 5_000L
+    const val KEEP_SCREEN_OFF_POLL_MILLIS = 15_000L
+
     data class Options(val quickConnect: Boolean, val keepOnScreenOff: Boolean)
 
     enum class Access { AVAILABLE, AVAILABLE_QUICK, LOCKED }
@@ -16,6 +20,13 @@ object BridgePolicy {
     enum class UnlockAction { NOTIFICATION_ONLY, OPEN_FROM_APP, OPEN_FROM_TILE }
 
     enum class WorkState { CONNECTED, LOCKED, MISSING }
+
+    /** 消灯時に切断する設定では、ロック検知の間隔を変えない。 */
+    fun connectedPollMillis(keepOnScreenOff: Boolean, deviceInteractive: Boolean): Long = when {
+        !keepOnScreenOff -> ACTIVE_POLL_MILLIS
+        deviceInteractive -> KEEP_INTERACTIVE_POLL_MILLIS
+        else -> KEEP_SCREEN_OFF_POLL_MILLIS
+    }
 
     /** 待機を始めるたびに作り直し、長時間の待機でも上限を超えない。 */
     class UnlockBackoff {
