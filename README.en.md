@@ -1,8 +1,8 @@
 # Secure Folder Bridge
 
-Installing v0.2.14 requires Android 17 (API 37) or later.
+[日本語](README.md) · English · [한국어](docs/README.ko.md) · [简体中文](docs/README.zh-CN.md) · [繁體中文](docs/README.zh-TW.md) · [Русский](docs/README.ru.md) · [Português (Brasil)](docs/README.pt-BR.md) · [Bahasa Indonesia](docs/README.id.md) · [Türkçe](docs/README.tr.md) · [Español](docs/README.es.md)
 
-[日本語](README.md) · [English](README.en.md)
+Installation requires Android 17 (API 37) or later.
 
 A rooted Galaxy app that exposes Secure Folder's shared files as ordinary folders in main-profile and work-profile file managers. It connects **Internal storage / SecureFolder** to the original shared storage without copying files.
 
@@ -12,9 +12,15 @@ The app uses Material 3 components and follows the device's light or dark theme.
 
 The top card shows the connection status and read/write mode. You can copy each profile's path from its destination card. While connected, the destination, access mode and lock settings are fixed. Error details appear in a separate card.
 
-The 12 supported locales are Japanese, English, Simplified Chinese, Traditional Chinese, Korean, German, French, Spanish, Brazilian Portuguese, Russian, Indonesian, and Turkish. Choose **Language** from the top-right menu to change only this app's language. The default follows the device.
-
 Choose **Open-source licenses** from the top-right menu to browse and search a single full-screen list of licenses for the app and its open-source libraries. Select an entry to read the full license text on the details screen and copy it to the clipboard.
+
+## Supported languages
+
+The app UI supports **12 locales** (the standard 10 locales plus German and French):
+
+- English (`en`), 日本語 (`ja`), 한국어 (`ko`), 简体中文 (`zh-CN`), 繁體中文 (`zh-TW`), Русский (`ru`), Português (Brasil) (`pt-BR`), Bahasa Indonesia (`id`), Türkçe (`tr`), Español (`es`), Deutsch (`de`), and Français (`fr`).
+
+By default, the app follows your device language. Choose **Language** from the top-right menu—or go to Android **Settings → Apps → Secure Folder Bridge → Language**—to change only this app's language.
 
 ## Usage
 
@@ -31,7 +37,7 @@ Tap **Allow notifications** in the app to receive unlock reminders for automatic
 **By default, apps with shared-storage access can still open the original files after the screen turns off or the phone or Secure Folder locks again.** Disconnect to stop sharing.
 
 - **Quick connect (on by default)** lets you connect immediately after you unlock Secure Folder once following a restart. As long as its storage stays decrypted, you can connect even if Secure Folder locks again. Turn this option off to disconnect when Secure Folder locks and require an unlock to reconnect.
-- **Stay connected with screen off (on by default)** keeps sharing when the screen turns off or the phone locks. Turn it off to disconnect in either case. Turn off both this option and Quick connect to restore the previous strict behavior.
+- **Stay connected with screen off (on by default)** keeps sharing when the screen turns off or the phone locks, while reducing background polling frequency to save standby power. Turn it off to disconnect in either case. Turn off both this option and Quick connect to restore the previous strict behavior.
 - **Confirm before connecting (off by default)** adds a confirmation dialog in the app. The tile always connects with one tap.
 - **Open unlock screen automatically (off by default)** opens the Secure Folder unlock screen only when needed and only for connections you start from the app or the Quick Settings tile.
 - **Connect after startup (on by default)** tries to connect once after the first phone unlock. If necessary, it waits with a notification without opening the unlock screen. Turn the connection off to cancel waiting. A saved off setting is preserved.
