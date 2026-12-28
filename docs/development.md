@@ -34,7 +34,7 @@ Device tests use synthetic files under a uniquely named Secure Folder subdirecto
 
 ## Interface and translations
 
-The screen uses Material 3 XML layouts with view binding, an AppCompat host, dynamic colors, and system-bar insets. Connection state, per-profile destinations, options, and diagnostic details are presented separately. The access check does not overwrite the connection status. Android locale configuration exposes nine supported languages through system app-language settings; screen, confirmation, and notification labels use string resources. Protocol values and native diagnostic messages remain unchanged.
+The screen uses Material 3 XML layouts with view binding, an AppCompat host, dynamic colors, and system-bar insets. Connection state, per-profile destinations, options, and diagnostic details are presented separately. The access check does not overwrite the connection status. Android’s per-app language settings list all 12 supported locales. Indonesian uses `values-in` for resources, `in` in `localeFilters`, and `id` in `locales_config.xml`. Screen, confirmation, and notification labels use string resources. Protocol values and native diagnostic messages remain unchanged.
 
 Version 0.2.0 UI validation uses a separate Android 17 emulator, not the shared Galaxy screen. It covers Japanese light/dark themes, 200% font scale, landscape, copy actions, confirmation cancellation, offline license navigation, translation coverage/format parameters, and rendered labels in all nine languages. The native mount helper is unchanged from 0.1.0. The root controller additionally gates mounting on an interactive display and supports a cancellable boot-unlock wait.
 

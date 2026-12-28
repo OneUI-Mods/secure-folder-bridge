@@ -12,7 +12,7 @@ The app uses Material 3 components and follows the device's light or dark theme.
 
 The top card shows the connection status and read/write mode. You can copy each profile's path from its destination card. While connected, the destination, access mode and lock settings are fixed. Error details appear in a separate card.
 
-The nine supported languages are Japanese, English, Simplified Chinese, Traditional Chinese, Korean, German, French, Spanish, and Brazilian Portuguese. Choose **Language** from the top-right menu to change only this app's language. The default follows the device.
+The 12 supported locales are Japanese, English, Simplified Chinese, Traditional Chinese, Korean, German, French, Spanish, Brazilian Portuguese, Russian, Indonesian, and Turkish. Choose **Language** from the top-right menu to change only this app's language. The default follows the device.
 
 Choose **Open-source licenses** from the top-right menu to browse and search a single full-screen list of licenses for the app and its open-source libraries. Select an entry to read the full license text on the details screen and copy it to the clipboard.
 
@@ -47,7 +47,7 @@ The default is **read/write**. Creating, editing, moving, and deleting files aff
 ## Supported scope
 
 - The APK supports only `arm64-v8a`. Both `minSdk` and `targetSdk` are 37.
-- The release build reduces APK size with R8 code shrinking, resource shrinking, and locale filtering that keeps only the nine languages listed above.
+- The release build reduces APK size with R8 code shrinking, resource shrinking, and locale filtering that keeps only the 12 locales listed above.
 - KernelSU with root and access to the global mount namespace is required.
 - The current target is a Galaxy whose Secure Folder runs as user 150.
 - Physical command-level tests used Galaxy S26 Ultra / Android 17.

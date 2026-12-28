@@ -20,14 +20,14 @@ android {
         applicationId = "dev.ryuya.securefolderbridge"
         minSdk = 37
         targetSdk = 37
-        versionCode = 17
-        versionName = "0.2.15"
+        versionCode = 18
+        versionName = "0.2.16"
         ndk { abiFilters += "arm64-v8a" }
     }
     androidResources {
-        // 対応ロケール全9言語（en/de/es/fr/ja/ko/pt-rBR/zh-rCN/zh-rTW）を APK に収録する
+        // 対応ロケール全12言語（en/de/es/fr/ja/ko/pt-rBR/zh-rCN/zh-rTW/ru/in/tr）を APK に収録する
         localeFilters +=
-            listOf("en", "de", "es", "fr", "ja", "ko", "pt-rBR", "zh-rCN", "zh-rTW")
+            listOf("en", "de", "es", "fr", "ja", "ko", "pt-rBR", "zh-rCN", "zh-rTW", "ru", "in", "tr")
     }
     dependenciesInfo {
         includeInApk = false
