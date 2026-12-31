@@ -18,10 +18,10 @@ android {
     ndkVersion = "30.0.16248370"
     defaultConfig {
         applicationId = "dev.ryuya.securefolderbridge"
-        minSdk = 37
+        minSdk = 36
         targetSdk = 37
-        versionCode = 18
-        versionName = "0.2.16"
+        versionCode = 19
+        versionName = "0.2.17"
         ndk { abiFilters += "arm64-v8a" }
     }
     androidResources {
