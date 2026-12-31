@@ -72,3 +72,9 @@ Material 3 のコンポーネントを使い、端末のライト・ダークテ
 ## ライセンス
 
 アプリ本体は[MITライセンス](LICENSE)で配布しています。Material Components・AndroidX・KotlinのApache 2.0ライセンスをアプリ内に同梱しています。依存ライブラリについては[NOTICE](NOTICE)を参照してください。署名鍵やパスワードはリポジトリと配布物へ含めません。
+
+## 開発を応援する
+
+このプロジェクトが役に立ったら、[GitHub Sponsors](https://github.com/sponsors/ryuya0124) で開発を応援していただけるとうれしいです。
+
+[![開発を応援する](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

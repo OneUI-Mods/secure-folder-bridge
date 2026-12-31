@@ -72,3 +72,9 @@ See the [developer documentation](docs/development.md) and [build environment](d
 ## License
 
 The app is distributed under the [MIT License](LICENSE). It bundles the Apache 2.0 license text for Material Components, AndroidX, and Kotlin. See [NOTICE](NOTICE) for details about these dependencies. Signing keys and passwords are excluded from the repository and distributions.
+
+## Support development
+
+If this project helps you, consider supporting my work on [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Support development](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

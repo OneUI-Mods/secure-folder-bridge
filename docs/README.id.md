@@ -62,3 +62,9 @@ Saat terhubung, aplikasi dengan akses penyimpanan bersama di profil aktif dapat 
 Lihat [dokumentasi pengembang](development.md) dan [lingkungan build](build-environment.md) untuk detail sumber, build, dan cakupan pengujian.
 
 Didistribusikan di bawah [MIT License](../LICENSE). Lihat [NOTICE](../NOTICE) untuk detail pustaka dependensi.
+
+## Dukung pengembangan
+
+Jika proyek ini bermanfaat bagi Anda, Anda bisa mendukung pengembangannya melalui [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Dukung pengembangan](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

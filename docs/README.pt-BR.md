@@ -62,3 +62,9 @@ Enquanto conectado, apps com acesso ao armazenamento compartilhado nos perfis at
 Consulte a [documentação de desenvolvimento](development.md) e o [ambiente de build](build-environment.md) para detalhes de código, build e testes.
 
 Distribuído sob a [MIT License](../LICENSE). Veja [NOTICE](../NOTICE) para detalhes das dependências.
+
+## Apoie o desenvolvimento
+
+Se este projeto é útil para você, considere apoiar meu trabalho pelo [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Apoie o desenvolvimento](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

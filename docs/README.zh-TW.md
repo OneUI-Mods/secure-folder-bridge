@@ -62,3 +62,9 @@
 原始碼、建置方式與驗證範圍請參閱 [開發者文件](development.md) 與 [建置環境](build-environment.md)。
 
 本應用程式以 [MIT License](../LICENSE) 釋出，相依函式庫說明請參閱 [NOTICE](../NOTICE)。
+
+## 支持開發
+
+如果這個專案對你有幫助，歡迎透過 [GitHub Sponsors](https://github.com/sponsors/ryuya0124) 支持我的開發工作。
+
+[![支持開發](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

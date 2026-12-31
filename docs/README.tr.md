@@ -62,3 +62,9 @@ Bağlıyken etkin profillerde paylaşılan depolama erişimi olan uygulamalar do
 Kaynak kodu, derleme talimatları ve doğrulama kapsamı için [geliştirici belgeleri](development.md) ile [derleme ortamı](build-environment.md) belgelerine bakın.
 
 [MIT License](../LICENSE) altında dağıtılmaktadır. Bağımlılık ayrıntıları için [NOTICE](../NOTICE) dosyasına bakın.
+
+## Geliştirmeye destek olun
+
+Bu projeyi yararlı bulduysanız çalışmalarıma [GitHub Sponsors](https://github.com/sponsors/ryuya0124) üzerinden destek olabilirsiniz.
+
+[![Geliştirmeye destek olun](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

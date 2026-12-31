@@ -62,3 +62,9 @@ Material 3 컴포넌트를 사용하며 기기의 라이트/다크 테마를 따
 소스·빌드 방법·검증 범위는 [개발자 문서](development.md)와 [빌드 환경](build-environment.md)을 참고하세요.
 
 본 앱은 [MIT License](../LICENSE)로 배포되며 의존 라이브러리 정보는 [NOTICE](../NOTICE)에 포함되어 있습니다.
+
+## 개발 후원하기
+
+이 프로젝트가 도움이 되었다면 [GitHub Sponsors](https://github.com/sponsors/ryuya0124)를 통해 개발을 후원해 주세요.
+
+[![개발 후원하기](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

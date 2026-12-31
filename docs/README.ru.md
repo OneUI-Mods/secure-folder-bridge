@@ -62,3 +62,9 @@ Root-приложение для Samsung Galaxy, открывающее общи
 Исходный код, сборка и объём проверки описаны в [документации разработчика](development.md) и [среде сборки](build-environment.md).
 
 Распространяется под лицензией [MIT License](../LICENSE); сведения о зависимостях приведены в [NOTICE](../NOTICE).
+
+## Поддержать разработку
+
+Если этот проект вам полезен, вы можете поддержать мою работу через [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Поддержать разработку](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)

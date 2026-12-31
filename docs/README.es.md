@@ -62,3 +62,9 @@ Mientras está conectado, las apps con acceso al almacenamiento compartido en lo
 Consulta la [documentación de desarrollo](development.md) y el [entorno de compilación](build-environment.md) para código fuente, compilación y alcance de pruebas.
 
 Distribuido bajo la [MIT License](../LICENSE). Consulta [NOTICE](../NOTICE) para más detalles sobre las dependencias.
+
+## Apoya el desarrollo
+
+Si este proyecto te resulta útil, puedes apoyar mi trabajo a través de [GitHub Sponsors](https://github.com/sponsors/ryuya0124).
+
+[![Apoya el desarrollo](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)
